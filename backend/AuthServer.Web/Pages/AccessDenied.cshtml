@@ -1,0 +1,9 @@
+﻿@page
+@{
+    ViewData["Title"] = Localizer["Pääsy evätty"].Value;
+}
+<h1 class="card-title justify-center text-2xl">@Localizer["Pääsy evätty"]</h1>
+<p>@Localizer["Sinulla ei ole oikeutta tälle sivulle."]</p>
+<form method="get" asp-page="/Logout" class="flex flex-col">
+    <button class="btn btn-primary" type="submit">@Localizer["Kirjaudu ulos"]</button>
+</form>

@@ -1,0 +1,38 @@
+@page
+@model CreateOrganizationModel
+@{
+    ViewData["Title"] = "Luo organisaatio";
+}
+
+<div class="card bg-base-100 border-base-300 w-full max-w-md border">
+    <div class="card-body">
+        <h1 class="card-title text-2xl">Tervetuloa, @User.Email()</h1>
+        <p>Sinulla ei vielä ole organisaatiota sovelluksessa. Anna sille nimi, niin pääset alkuun.</p>
+        <form method="post" class="flex flex-col gap-4">
+            <label class="flex flex-col gap-1">
+                <span class="label">Organisaation nimi</span>
+                <input type="text" class="input w-full" asp-for="Name" required />
+            </label>
+
+            @if (Model.Error is not null)
+            {
+                <p class="text-error">@Model.Error</p>
+            }
+
+            <button class="btn btn-primary self-start" type="submit">Luo organisaatio</button>
+        </form>
+    </div>
+</div>
+
+<div class="explain">
+    <h2>Mitä tässä tapahtuu</h2>
+    <ol>
+        <li>Olet kirjautunut, mutta tokenissasi ei ole <code>org_id</code>:tä, koska sinulla ei vielä ole organisaatiota
+            sovelluksessa. Siksi päädyit tälle sivulle.</li>
+            <li>Kun painat Luo, sovelluksen palvelin kutsuu <code>POST api/organization</code>: luo organisaatio tällä nimellä ja anna
+                sinulle (sähköposti tokenista) rooli <code>@Roles.OrganizationAdmin</code>.</li>
+                <li>Sovellus hakee sinulle uuden tokenin autentikointipalvelimelta. Salasanaa ei kysytä, koska olet jo
+                    kirjautunut siellä. Uudessa tokenissa on organisaatio ja rooli.</li>
+                </ol>
+                <p>Jos kirjaudut myöhemmin uudelleen, päädyt suoraan organisaatioosi. Uutta organisaatiota ei synny.</p>
+            </div>

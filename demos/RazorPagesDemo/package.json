@@ -1,0 +1,13 @@
+{
+  "name": "razorpagesdemo",
+  "private": true,
+  "scripts": {
+    "watch": "npx @tailwindcss/cli -i wwwroot/css/site.css -o wwwroot/css/site.min.css --minify --watch",
+    "build": "npx @tailwindcss/cli -i wwwroot/css/site.css -o wwwroot/css/site.min.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.4",
+    "daisyui": "5.7.50",
+    "tailwindcss": "4.3.4"
+  }
+}

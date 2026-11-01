@@ -1,0 +1,23 @@
+﻿<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "AuthServer")</title>
+    @* Built by Tailwind from css/site.css (npm run watch / npm run build). *@
+    <link rel="stylesheet" href="~/css/site.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/google-button.css" asp-append-version="true" />
+</head>
+
+<body class="bg-base-100 min-h-screen">
+    <main role="main" class="flex justify-center px-4 pt-12">
+        <div class="card bg-base-100 border-base-300 w-full max-w-sm border">
+            <div class="card-body gap-4">
+                @RenderBody()
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>

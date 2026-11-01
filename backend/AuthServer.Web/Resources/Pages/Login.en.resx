@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Kirjaudu" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Luo tunnus" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="sovellukseen &lt;strong&gt;{0}&lt;/strong&gt;" xml:space="preserve">
+    <value>to &lt;strong&gt;{0}&lt;/strong&gt;</value>
+  </data>
+  <data name="Anna sähköpostiosoitteesi, niin lähetämme kirjautumiskoodin." xml:space="preserve">
+    <value>Enter your email address and we will send you a sign-in code.</value>
+  </data>
+  <data name="Sähköposti" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Lähetä koodi" xml:space="preserve">
+    <value>Send code</value>
+  </data>
+  <data name="Lähetimme koodin ja linkin osoitteeseen &lt;strong&gt;{0}&lt;/strong&gt;. Kirjoita koodi tai avaa linkki. Ne ovat voimassa 30 minuuttia." xml:space="preserve">
+    <value>We sent a code and a link to &lt;strong&gt;{0}&lt;/strong&gt;. Enter the code or open the link. They are valid for 30 minutes.</value>
+  </data>
+  <data name="Koodi" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Pyydä uusi koodi" xml:space="preserve">
+    <value>Request a new code</value>
+  </data>
+</root>
