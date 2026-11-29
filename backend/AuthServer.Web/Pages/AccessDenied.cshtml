@@ -1,9 +1,9 @@
 ﻿@page
 @{
-    ViewData["Title"] = Texts.AccessDenied_Title;
+    ViewData["Title"] = Localizer["Pääsy evätty"].Value;
 }
-<h1 class="card-title justify-center text-2xl">@Texts.AccessDenied_Title</h1>
-<p>@Texts.AccessDenied_NoAccess</p>
+<h1 class="card-title justify-center text-2xl">@Localizer["Pääsy evätty"]</h1>
+<p>@Localizer["Sinulla ei ole oikeutta tälle sivulle."]</p>
 <form method="get" asp-page="/Logout" class="flex flex-col">
-    <button class="btn btn-primary" type="submit">@Texts.AccessDenied_SignOut</button>
+    <button class="btn btn-primary" type="submit">@Localizer["Kirjaudu ulos"]</button>
 </form>

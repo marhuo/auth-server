@@ -1,16 +1,19 @@
 using System.Security.Claims;
 using AuthServer.Domain.Users;
 using AuthServer.Web.Authentication;
-using AuthServer.Web.Resources;
 using AuthServer.Web.Setup;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Localization;
 
 namespace AuthServer.Web.Pages;
 
 // Sign-in with Google: OnGet sends the user to Google, OnGetCallback receives the answer.
-public class ExternalLoginModel(ExternalSignIn externalSignIn, IConfiguration configuration) : PageModel
+public class ExternalLoginModel(
+    ExternalSignIn externalSignIn,
+    IConfiguration configuration,
+    IStringLocalizer<ExternalLoginModel> localizer) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public string? ReturnUrl { get; set; }
@@ -52,7 +55,7 @@ public class ExternalLoginModel(ExternalSignIn externalSignIn, IConfiguration co
         var email = result.Principal?.FindFirstValue("email");
         if (!result.Succeeded || sub is null || email is null)
         {
-            Error = Texts.ExternalLogin_GoogleFailed;
+            Error = localizer["Google-kirjautuminen epäonnistui."];
             return Page();
         }
 

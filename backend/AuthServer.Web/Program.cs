@@ -13,7 +13,9 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var razorPages = builder.Services.AddRazorPages();
+// Translations: Resources/<folder>/<page or class>.en.resx, e.g. Resources/Pages/Login.en.resx.
+builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+var razorPages = builder.Services.AddRazorPages().AddViewLocalization();
 
 // Development: a changed .cshtml file shows on page refresh, without a restart.
 if (builder.Environment.IsDevelopment())
@@ -67,7 +69,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 // Sets the request's language (CultureInfo.CurrentUICulture) from the browser's Accept-Language:
-// Finnish or English, else Finnish. The Razor pages' texts (Resources/Texts) follow it.
+// Finnish or English, else Finnish. The texts are in Finnish in the code; Localizer shows the English ones.
 app.UseRequestLocalization(options =>
 {
     options.SetDefaultCulture("fi").AddSupportedCultures("fi", "en").AddSupportedUICultures("fi", "en");

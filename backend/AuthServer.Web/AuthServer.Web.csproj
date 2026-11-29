@@ -36,18 +36,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="Resources\Texts.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Texts.resx</DependentUpon>
-    </Compile>
-    <EmbeddedResource Update="Resources\Texts.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>Texts.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\AuthServer.Application\AuthServer.Application.csproj" />
     <ProjectReference Include="..\AuthServer.Domain\AuthServer.Domain.csproj" />
     <ProjectReference Include="..\AuthServer.Infrastructure\AuthServer.Infrastructure.csproj" />

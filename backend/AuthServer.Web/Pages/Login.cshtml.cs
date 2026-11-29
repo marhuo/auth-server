@@ -4,11 +4,11 @@ using AuthServer.Domain.Common;
 using AuthServer.Domain.Users;
 using AuthServer.Web.Authentication;
 using AuthServer.Web.Captcha;
-using AuthServer.Web.Resources;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Localization;
 
 namespace AuthServer.Web.Pages;
 
@@ -21,7 +21,8 @@ public class LoginModel(
     UserAuthenticationService userService,
     UserSession userSession,
     ClientAuthenticationService clientService,
-    TurnstileVerifier turnstile) : PageModel
+    TurnstileVerifier turnstile,
+    IStringLocalizer<LoginModel> localizer) : PageModel
 {
     public const string SignInCodeRateLimit = "sign-in-code";
 
@@ -59,7 +60,7 @@ public class LoginModel(
 
         if (!await turnstile.VerifyAsync(HttpContext))
         {
-            ModelState.AddModelError("", Texts.Login_VerificationFailed);
+            ModelState.AddModelError("", localizer["Vahvistus epäonnistui. Yritä uudelleen."]);
             return Page();
         }
 
@@ -73,7 +74,7 @@ public class LoginModel(
         }
         catch (ValidationException)
         {
-            ModelState.AddModelError("", Texts.Login_CheckEmail);
+            ModelState.AddModelError("", localizer["Tarkista sähköpostiosoite."]);
             return Page();
         }
 
@@ -93,7 +94,7 @@ public class LoginModel(
         if (user is null)
         {
             ShowCodeForm = true;
-            ModelState.AddModelError("", Texts.Login_WrongCode);
+            ModelState.AddModelError("", localizer["Koodi on väärä tai vanhentunut. Tarkista koodi tai pyydä uusi."]);
             return Page();
         }
 

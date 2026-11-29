@@ -1,9 +1,9 @@
 @page
 @model AuthServer.Web.Pages.LoginModel
-<h1 class="card-title justify-center text-2xl">@(Model.Create ? Texts.Login_CreateAccount : Texts.Login_SignIn)</h1>
+<h1 class="card-title justify-center text-2xl">@(Model.Create ? Localizer["Luo tunnus"] : Localizer["Kirjaudu"])</h1>
 @if (Model.AppName is not null)
 {
-    <p class="text-center">@Texts.Login_ToApp <strong>@Model.AppName</strong></p>
+    <p class="text-center">@Localizer["sovellukseen <strong>{0}</strong>", Model.AppName]</p>
 }
 @if (!Model.ShowCodeForm)
 {
@@ -11,10 +11,10 @@
         <div asp-validation-summary="ModelOnly" class="text-error"></div>
         <input asp-for="ReturnUrl" type="hidden" />
         <input asp-for="Create" type="hidden" />
-        <p>@Texts.Login_EnterEmail</p>
-        <input asp-for="Email" type="email" class="input w-full" placeholder="@Texts.Login_Email" autocomplete="username" autofocus required />
+        <p>@Localizer["Anna sähköpostiosoitteesi, niin lähetämme kirjautumiskoodin."]</p>
+        <input asp-for="Email" type="email" class="input w-full" placeholder="@Localizer["Sähköposti"]" autocomplete="username" autofocus required />
         <partial name="_Turnstile" />
-        <button class="btn btn-primary" type="submit">@Texts.Login_SendCode</button>
+        <button class="btn btn-primary" type="submit">@Localizer["Lähetä koodi"]</button>
         <partial name="_ExternalLoginButtons" model="Model.ReturnUrl" />
     </form>
 }
@@ -25,11 +25,11 @@ else
         <input asp-for="ReturnUrl" type="hidden" />
         <input asp-for="Email" type="hidden" />
         <input asp-for="Create" type="hidden" />
-        <p>@Texts.Login_CodeSentTo <strong>@Model.Email</strong>. @Texts.Login_CodeInstructions</p>
-        <input asp-for="Code" type="text" class="input w-full" placeholder="@Texts.Login_Code" inputmode="numeric"
+        <p>@Localizer["Lähetimme koodin ja linkin osoitteeseen <strong>{0}</strong>. Kirjoita koodi tai avaa linkki. Ne ovat voimassa 30 minuuttia.", Model.Email]</p>
+        <input asp-for="Code" type="text" class="input w-full" placeholder="@Localizer["Koodi"]" inputmode="numeric"
                autocomplete="one-time-code" maxlength="6" autofocus required />
-        <button class="btn btn-primary" type="submit">@Texts.Login_SignIn</button>
+        <button class="btn btn-primary" type="submit">@Localizer["Kirjaudu"]</button>
         <a class="link text-sm" asp-page="Login" asp-route-email="@Model.Email" asp-route-returnUrl="@Model.ReturnUrl"
-           asp-route-create="@(Model.Create ? "true" : null)">@Texts.Login_RequestNewCode</a>
+           asp-route-create="@(Model.Create ? "true" : null)">@Localizer["Pyydä uusi koodi"]</a>
     </form>
 }

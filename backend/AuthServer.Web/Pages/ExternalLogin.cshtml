@@ -1,5 +1,5 @@
 @page
 @model AuthServer.Web.Pages.ExternalLoginModel
-<h1 class="card-title justify-center text-2xl">@Texts.ExternalLogin_Title</h1>
+<h1 class="card-title justify-center text-2xl">@Localizer["Kirjautuminen"]</h1>
 <p class="text-error">@Model.Error</p>
-<a class="link" asp-page="Login" asp-route-returnUrl="@Model.ReturnUrl">@Texts.ExternalLogin_BackToSignIn</a>
+<a class="link" asp-page="Login" asp-route-returnUrl="@Model.ReturnUrl">@Localizer["Takaisin kirjautumiseen"]</a>

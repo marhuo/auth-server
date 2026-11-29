@@ -4,19 +4,19 @@
 @model string?
 @* A "tai" divider, then sign-in with external services. The model is the return URL. *@
 @{
-    var buttons = new List<(string Route, string Text)>();
+    var buttons = new List<(string Route, LocalizedHtmlString Text)>();
     if (AuthenticationSetup.IsGoogleConfigured(Configuration))
     {
-        buttons.Add(("/ExternalLogin", Texts.ExternalLogin_ContinueWithGoogle));
+        buttons.Add(("/ExternalLogin", Localizer["Jatka Google-tilillä"]));
     }
     if (Environment.IsDevelopment())
     {
-        buttons.Add(("/DevExternalLogin", Texts.ExternalLogin_ContinueWithGoogleTest));
+        buttons.Add(("/DevExternalLogin", Localizer["Jatka Google-tilillä (testi)"]));
     }
 }
 @if (buttons.Count > 0)
 {
-    <div class="divider my-0 text-sm">@Texts.ExternalLogin_Or</div>
+    <div class="divider my-0 text-sm">@Localizer["tai"]</div>
 }
 @foreach (var button in buttons)
 {
