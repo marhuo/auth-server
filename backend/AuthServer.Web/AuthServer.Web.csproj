@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <Content Remove="tgconfig.json" />
+    <!-- Tailwind's npm packages build wwwroot/css/site.min.css; they are not part of the app. -->
+    <Content Remove="package.json;package-lock.json" />
   </ItemGroup>
 
   <ItemGroup>
