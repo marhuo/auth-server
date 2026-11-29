@@ -1,8 +1,10 @@
+using System.Globalization;
 using AuthServer.Application.OAuth.Services;
 using AuthServer.Domain.Common;
 using AuthServer.Domain.Users;
 using AuthServer.Web.Authentication;
 using AuthServer.Web.Captcha;
+using AuthServer.Web.Resources;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
@@ -57,7 +59,7 @@ public class LoginModel(
 
         if (!await turnstile.VerifyAsync(HttpContext))
         {
-            ModelState.AddModelError("", "Vahvistus epäonnistui. Yritä uudelleen.");
+            ModelState.AddModelError("", Texts.Login_VerificationFailed);
             return Page();
         }
 
@@ -67,11 +69,11 @@ public class LoginModel(
                 Email,
                 returnUrl: string.IsNullOrWhiteSpace(ReturnUrl) ? null : ReturnUrl,
                 clientId: ClientIdFromReturnUrl(),
-                language: BrowserLanguage());
+                language: EmailLanguages.FromCode(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName));
         }
         catch (ValidationException)
         {
-            ModelState.AddModelError("", "Tarkista sähköpostiosoite.");
+            ModelState.AddModelError("", Texts.Login_CheckEmail);
             return Page();
         }
 
@@ -91,7 +93,7 @@ public class LoginModel(
         if (user is null)
         {
             ShowCodeForm = true;
-            ModelState.AddModelError("", "Koodi on väärä tai vanhentunut. Tarkista koodi tai pyydä uusi.");
+            ModelState.AddModelError("", Texts.Login_WrongCode);
             return Page();
         }
 
@@ -117,16 +119,6 @@ public class LoginModel(
         var query = ReturnUrl?.Split('?', 2).ElementAtOrDefault(1);
         var clientId = query is null ? "" : QueryHelpers.ParseQuery(query)["client_id"].ToString();
         return clientId == "" ? null : clientId;
-    }
-
-    // The first of Finnish and English in the browser's language list (Accept-Language), else Finnish.
-    private EmailLanguage BrowserLanguage()
-    {
-        var code = Request.GetTypedHeaders().AcceptLanguage
-            .OrderByDescending(l => l.Quality ?? 1)
-            .Select(l => l.Value.Value ?? "")
-            .FirstOrDefault(l => l.StartsWith("fi") || l.StartsWith("en"));
-        return EmailLanguages.FromCode(code);
     }
 
     // Only local addresses (open redirect protection).

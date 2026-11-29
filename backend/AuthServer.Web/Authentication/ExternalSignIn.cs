@@ -1,6 +1,7 @@
 using AuthServer.Application.OAuth.Services;
 using AuthServer.Domain.Common;
 using AuthServer.Domain.Users;
+using AuthServer.Web.Resources;
 
 namespace AuthServer.Web.Authentication;
 
@@ -20,15 +21,15 @@ public class ExternalSignIn(UserAuthenticationService userService, UserSession u
                     await userSession.SignInAsync(httpContext, user!);
                     return null;
                 case ExternalSignInStatus.Locked:
-                    return "Tili on lukittu. Ota yhteyttä ylläpitäjään.";
+                    return Texts.ExternalLogin_Locked;
                 default:
-                    return "Sähköpostiosoitettasi ei ole vahvistettu. Kirjaudu sähköpostilla ja salasanalla.";
+                    return Texts.ExternalLogin_EmailNotVerified;
             }
         }
         catch (ValidationException)
         {
             // E.g. an email address that is not valid here.
-            return "Kirjautuminen epäonnistui.";
+            return Texts.ExternalLogin_Failed;
         }
     }
 }

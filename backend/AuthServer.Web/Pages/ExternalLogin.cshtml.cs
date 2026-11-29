@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AuthServer.Domain.Users;
 using AuthServer.Web.Authentication;
+using AuthServer.Web.Resources;
 using AuthServer.Web.Setup;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
@@ -51,7 +52,7 @@ public class ExternalLoginModel(ExternalSignIn externalSignIn, IConfiguration co
         var email = result.Principal?.FindFirstValue("email");
         if (!result.Succeeded || sub is null || email is null)
         {
-            Error = "Google-kirjautuminen epäonnistui.";
+            Error = Texts.ExternalLogin_GoogleFailed;
             return Page();
         }
 

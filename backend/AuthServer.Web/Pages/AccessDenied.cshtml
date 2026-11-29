@@ -1,9 +1,9 @@
 ﻿@page
 @{
-    ViewData["Title"] = "Pääsy evätty";
+    ViewData["Title"] = Texts.AccessDenied_Title;
 }
-<h1 class="card-title justify-center text-2xl">Pääsy evätty</h1>
-<p>Sinulla ei ole oikeutta tälle sivulle.</p>
+<h1 class="card-title justify-center text-2xl">@Texts.AccessDenied_Title</h1>
+<p>@Texts.AccessDenied_NoAccess</p>
 <form method="get" asp-page="/Logout" class="flex flex-col">
-    <button class="btn btn-primary" type="submit">Kirjaudu ulos</button>
+    <button class="btn btn-primary" type="submit">@Texts.AccessDenied_SignOut</button>
 </form>

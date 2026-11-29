@@ -8,6 +8,7 @@ using AuthServer.Web.Setup;
 using AuthServer.Infrastructure.Persistence;
 using AuthServer.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Localization;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -64,6 +65,15 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Sets the request's language (CultureInfo.CurrentUICulture) from the browser's Accept-Language:
+// Finnish or English, else Finnish. The Razor pages' texts (Resources/Texts) follow it.
+app.UseRequestLocalization(options =>
+{
+    options.SetDefaultCulture("fi").AddSupportedCultures("fi", "en").AddSupportedUICultures("fi", "en");
+    options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+});
+
 app.UseRouting();
 app.UseRateLimiter();
 app.UseCors();

@@ -1,6 +1,6 @@
 ﻿@page
 @model AuthServer.Web.Pages.SelectTenantModel
-<h1 class="card-title justify-center text-2xl">Valitse yritys</h1>
+<h1 class="card-title justify-center text-2xl">@Texts.SelectTenant_Title</h1>
 <form method="post" class="flex flex-col gap-2">
     <input asp-for="ReturnUrl" type="hidden" />
     @foreach (var tenant in Model.Tenants)

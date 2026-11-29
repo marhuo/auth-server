@@ -35,6 +35,18 @@
     <TypeScriptCompile Include="tgconfig.json" />
   </ItemGroup>
 
+  <!-- Texts of the Razor pages: Texts.resx (Finnish) and Texts.en.resx. The build generates the class
+       Resources.Texts with a property per text. Public: in development the pages are compiled at runtime
+       into another assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Texts.resx"
+                      PublicClass="true"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Texts.Designer.cs"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedNamespace="AuthServer.Web.Resources"
+                      StronglyTypedClassName="Texts" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\AuthServer.Application\AuthServer.Application.csproj" />
     <ProjectReference Include="..\AuthServer.Domain\AuthServer.Domain.csproj" />

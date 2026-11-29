@@ -7,16 +7,16 @@
     var buttons = new List<(string Route, string Text)>();
     if (AuthenticationSetup.IsGoogleConfigured(Configuration))
     {
-        buttons.Add(("/ExternalLogin", "Jatka Google-tilillä"));
+        buttons.Add(("/ExternalLogin", Texts.ExternalLogin_ContinueWithGoogle));
     }
     if (Environment.IsDevelopment())
     {
-        buttons.Add(("/DevExternalLogin", "Jatka Google-tilillä (testi)"));
+        buttons.Add(("/DevExternalLogin", Texts.ExternalLogin_ContinueWithGoogleTest));
     }
 }
 @if (buttons.Count > 0)
 {
-    <div class="divider my-0 text-sm">tai</div>
+    <div class="divider my-0 text-sm">@Texts.ExternalLogin_Or</div>
 }
 @foreach (var button in buttons)
 {
