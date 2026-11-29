@@ -24,6 +24,10 @@ public static class DependencyInjection
             options.UseSnakeCaseNamingConvention();
         });
 
+        // In memory only. A distributed cache (e.g. Redis) registered as IDistributedCache becomes
+        // the second level without code changes.
+        services.AddHybridCache();
+
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IResourceServerRepository, ResourceServerRepository>();
         services.AddScoped<IScopeRepository, ScopeRepository>();
