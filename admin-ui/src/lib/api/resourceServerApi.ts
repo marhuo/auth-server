@@ -12,8 +12,6 @@ import { httpDelete, httpGet, httpGetOrNull, httpPost, httpPut } from './httpCli
 export const getResourceServerPagedList = (params: PagedListRequest) =>
 	httpGet<PagedListDto<ResourceServerDto>>('/resource-server', params);
 
-export const getAllResourceServers = () => httpGet<ResourceServerDto[]>('/resource-server/all');
-
 export const getResourceServersByIds = (ids: string[]) =>
 	ids.length === 0
 		? Promise.resolve<ResourceServerDto[]>([])

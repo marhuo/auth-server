@@ -10,9 +10,6 @@ public interface IResourceServerRepository
     // Ordered by display name.
     Task<List<ResourceServer>> GetByIdsAsync(IReadOnlyCollection<Guid> ids);
 
-    // Ordered by display name. The number of resource servers is small.
-    Task<List<ResourceServer>> GetAllAsync();
-
     // Ordered by audience. SearchTerm matches the audience.
     Task<PagedList<ResourceServer>> GetPagedListAsync(PagedListQuery query);
 

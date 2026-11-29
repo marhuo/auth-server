@@ -12,10 +12,6 @@ public class ResourceServerController(ResourceServerService service) : AdminCont
     public Task<PagedListDto<ResourceServerDto>> GetPagedList([FromQuery] PagedListRequest request) =>
         service.GetPagedListAsync(request);
 
-    [HttpGet("all")]
-    public Task<List<ResourceServerDto>> GetAll() =>
-        service.GetAllAsync();
-
     [HttpPost("by-ids")]
     public Task<List<ResourceServerDto>> GetByIds([FromBody] Guid[] ids) =>
         service.GetByIdsAsync(ids);

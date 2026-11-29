@@ -36,16 +36,6 @@ public class ResourceServerRepository(AuthDbContext db) : IResourceServerReposit
         return entities.Select(e => e.ToDomain()).ToList();
     }
 
-    public async Task<List<ResourceServer>> GetAllAsync()
-    {
-        var entities = await db.ResourceServers
-            .AsNoTracking()
-            .OrderBy(rs => rs.DisplayName)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
-    }
-
     public Task<PagedList<ResourceServer>> GetPagedListAsync(PagedListQuery query)
     {
         var resourceServers = db.ResourceServers.AsNoTracking();

@@ -26,12 +26,6 @@ public class ResourceServerService(
         return list.Select(ResourceServerDto.ToDto).ToList();
     }
 
-    public async Task<List<ResourceServerDto>> GetAllAsync()
-    {
-        var list = await resourceServers.GetAllAsync();
-        return list.Select(ResourceServerDto.ToDto).ToList();
-    }
-
     public async Task<PagedListDto<ResourceServerDto>> GetPagedListAsync(PagedListRequest request)
     {
         var pagedList = await resourceServers.GetPagedListAsync(new PagedListQuery
