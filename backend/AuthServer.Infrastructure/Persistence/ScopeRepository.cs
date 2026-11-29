@@ -2,32 +2,35 @@ using AuthServer.Domain.Common;
 using AuthServer.Domain.Scopes;
 using AuthServer.Infrastructure.Persistence.Ef;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Npgsql;
 
 namespace AuthServer.Infrastructure.Persistence;
 
-public class ScopeRepository(AuthDbContext db) : IScopeRepository
+public class ScopeRepository(AuthDbContext db, HybridCache cache) : IScopeRepository
 {
-    public async Task<Scope?> GetByIdAsync(Guid id)
-    {
-        var entity = await db.Scopes.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id);
-        return entity?.ToDomain();
-    }
+    private static readonly HybridCacheEntryOptions CacheOptions = new() { Expiration = TimeSpan.FromMinutes(10) };
+
+    // The scope by id and by name.
+    private static string IdKey(Guid id) => $"scope:{id}";
+    private static string NameKey(string name) => $"scope-name:{name}";
+
+    public async Task<Scope?> GetByIdAsync(Guid id) =>
+        (await GetByIdsAsync([id])).SingleOrDefault();
 
     public async Task<List<Scope>> GetByIdsAsync(IReadOnlyCollection<Guid> ids)
     {
         if (ids.Count == 0)
             return [];
 
-        var distinctIds = ids.Distinct().ToList();
+        var scopes = await cache.GetOrLoadAsync(ids, IdKey, s => s.Id, async missing =>
+        {
+            var entities = await db.Scopes.AsNoTracking().Where(s => missing.Contains(s.Id)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
 
-        var entities = await db.Scopes
-            .AsNoTracking()
-            .Where(s => distinctIds.Contains(s.Id))
-            .OrderBy(s => s.Name)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
+        // Sorted in memory: some come from the cache.
+        return scopes.OrderBy(s => s.Name).ToList();
     }
 
     public Task<PagedList<Scope>> GetPagedListAsync(ScopePagedListQuery query)
@@ -75,19 +78,18 @@ public class ScopeRepository(AuthDbContext db) : IScopeRepository
         if (names.Count == 0)
             return [];
 
-        var distinctNames = names.Distinct().ToList();
+        var scopes = await cache.GetOrLoadAsync(names, NameKey, s => s.Name, async missing =>
+        {
+            var entities = await db.Scopes.AsNoTracking().Where(s => missing.Contains(s.Name)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
 
-        var entities = await db.Scopes
-            .AsNoTracking()
-            .Where(s => distinctNames.Contains(s.Name))
-            .OrderBy(s => s.Name)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
+        // Sorted in memory: some come from the cache.
+        return scopes.OrderBy(s => s.Name).ToList();
     }
 
-    public Task<bool> NameExistsAsync(string name, Guid? excludeId = null) =>
-        db.Scopes.AnyAsync(s => s.Name == name && s.Id != excludeId);
+    public async Task<bool> NameExistsAsync(string name, Guid? excludeId = null) =>
+        (await GetByNamesAsync([name])).Any(s => s.Id != excludeId);
 
     public Task<bool> IsAssignedToClientsAsync(Guid scopeId) =>
         db.Scopes.Where(s => s.Id == scopeId).SelectMany(s => s.Clients).AnyAsync();
@@ -104,12 +106,22 @@ public class ScopeRepository(AuthDbContext db) : IScopeRepository
     public async Task UpdateAsync(Scope scope)
     {
         var entity = await db.Scopes.SingleAsync(s => s.Id == scope.Id);
+        var oldName = entity.Name;
+
         entity.UpdateFrom(scope);
         await SaveAsync();
+
+        await cache.RemoveAsync([IdKey(scope.Id), NameKey(oldName), NameKey(scope.Name)]);
     }
 
-    public Task DeleteAsync(Guid id) =>
-        db.Scopes.Where(s => s.Id == id).ExecuteDeleteAsync();
+    public async Task DeleteAsync(Guid id)
+    {
+        var name = await db.Scopes.Where(s => s.Id == id).Select(s => s.Name).SingleOrDefaultAsync();
+
+        await db.Scopes.Where(s => s.Id == id).ExecuteDeleteAsync();
+
+        await cache.RemoveAsync(name is null ? [IdKey(id)] : [IdKey(id), NameKey(name)]);
+    }
 
     private async Task SaveAsync()
     {

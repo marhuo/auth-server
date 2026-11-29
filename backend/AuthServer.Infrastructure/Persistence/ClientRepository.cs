@@ -40,7 +40,7 @@ public class ClientRepository(AuthDbContext db, HybridCache cache) : IClientRepo
         if (ids.Count == 0)
             return [];
 
-        var clients = await cache.GetOrLoadByIdsAsync(ids, IdKey, c => c.Id, async missing =>
+        var clients = await cache.GetOrLoadAsync(ids, IdKey, c => c.Id, async missing =>
         {
             var entities = await ReadQuery.Where(c => missing.Contains(c.Id)).ToListAsync();
             return entities.Select(e => e.ToDomain()).ToList();

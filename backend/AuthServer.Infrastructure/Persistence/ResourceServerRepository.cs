@@ -35,7 +35,7 @@ public class ResourceServerRepository(AuthDbContext db, HybridCache cache) : IRe
         if (ids.Count == 0)
             return [];
 
-        var resourceServers = await cache.GetOrLoadByIdsAsync(ids, IdKey, rs => rs.Id, async missing =>
+        var resourceServers = await cache.GetOrLoadAsync(ids, IdKey, rs => rs.Id, async missing =>
         {
             var entities = await db.ResourceServers.AsNoTracking().Where(rs => missing.Contains(rs.Id)).ToListAsync();
             return entities.Select(e => e.ToDomain()).ToList();

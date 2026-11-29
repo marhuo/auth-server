@@ -23,7 +23,7 @@ public class RoleRepository(AuthDbContext db, HybridCache cache) : IRoleReposito
         if (ids.Count == 0)
             return [];
 
-        var roles = await cache.GetOrLoadByIdsAsync(ids, IdKey, r => r.Id, async missing =>
+        var roles = await cache.GetOrLoadAsync(ids, IdKey, r => r.Id, async missing =>
         {
             var entities = await db.Roles.AsNoTracking().Where(r => missing.Contains(r.Id)).ToListAsync();
             return entities.Select(e => e.ToDomain()).ToList();
