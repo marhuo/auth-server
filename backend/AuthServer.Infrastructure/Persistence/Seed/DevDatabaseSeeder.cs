@@ -44,7 +44,7 @@ public static class DevDatabaseSeeder
             targetResourceServerId: resourceServerId,
             redirectUris: ["https://localhost:5101/signin-oidc"],
             postLogoutRedirectUris: ["https://localhost:5101/signout-callback-oidc"],
-            allowedScopeIds: await db.GetScopeIdsByNamesAsync(["openid", "profile", "email"]),
+            allowedScopeIds: await db.GetScopeIdsByNamesAsync(["openid", "profile", "email", "offline_access"]),
             initiateLoginUri: "https://localhost:5101/account/login");
 
         // The backend client that the app creates with every resource server (ResourceServerService.CreateAsync):

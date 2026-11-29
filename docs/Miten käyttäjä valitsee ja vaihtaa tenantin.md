@@ -54,11 +54,21 @@ Siksi käyttäjä, joka on kutsuttu kahteen yritykseen, näkee valikossa kaksi y
 3. Valikon valinta kutsuu `signinRedirect` uudelleen parametrilla `tenant`, ja auth server antaa uuden tokenin valitulle yritykselle.
 4. Lista syntyy käyttäjän rooleista: kutsu lisää yrityksen listalle, roolin poisto poistaa sen.
 
-## Kehitysehdotukset
+## 4. Vaihto refresh tokenilla (ilman käyntiä auth serverillä)
 
-**Tenantin vaihto ilman käyntiä auth serverillä (25.11.2026, ei toteutettu).** Nyt vaihto ohjaa selaimen auth serverille, koska token ja refresh token on sidottu yhteen tenanttiin. Jos auth serverin kirjautuminen (eväste) on vanhentunut, käyttäjältä kysytään kirjautuminen uudelleen, vaikka hän käyttää tuotetta päivittäin.
+Kohdan 3 tapa ohjaa selaimen auth serverille. Jos auth serverin kirjautuminen (eväste) on vanhentunut, käyttäjältä kysytään kirjautuminen uudelleen, vaikka hän käyttää tuotetta päivittäin. Siksi tuotteen palvelin voi vaihtaa yrityksen myös refresh tokenilla (29.11.2026):
 
-- Tuotteen palvelin pyytää token-päätepisteestä uuden tokenin refresh tokenilla ja parametrilla `tenant`.
-- Auth server tarkistaa, että käyttäjä kuuluu pyydettyyn tenanttiin tuotteen kohdepalvelimella, ja antaa tokenit sille tenantille.
-- Selain ei käy auth serverillä, joten kirjautumista ei kysytä koskaan.
+```
+POST /connect/token
+grant_type=refresh_token
+refresh_token=<nykyinen refresh token>
+tenant=<valitun yrityksen id>
+```
+
+- Auth server tarkistaa, että käyttäjällä on rooli valitussa yrityksessä tuotteessa ja ettei yritystä ole jäädytetty. Se antaa uudet tokenit, joissa on valitun yrityksen `tenant_id` ja roolit.
+- Jos vaihto ei ole sallittu, vastaus on `invalid_grant`, ja nykyinen refresh token pysyy käytettävänä.
+- Selain ei käy auth serverillä, joten kirjautumista ei kysytä.
+- Tuote tarvitsee refresh tokenin: se pyytää kirjautuessaan scopen `offline_access`.
 - Auth0 vaatii vaihtoon käynnin auth serverillä, Slack ei.
+
+`demos/RazorPagesDemo` vaihtaa näin (`AccountController.SwitchTenant`). Jos refresh tokenia ei ole tai auth server kieltäytyy, demo käyttää kohdan 3 tapaa.

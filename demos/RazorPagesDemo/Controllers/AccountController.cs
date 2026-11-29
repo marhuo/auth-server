@@ -1,13 +1,16 @@
+using System.Globalization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace RazorPagesDemo.Controllers;
 
 // Sign-in actions. Each one sends the browser to the auth server; none has a page of its own.
 [Route("account/[action]")]
-public class AccountController : Controller
+public class AccountController(AuthServerApi authServer) : Controller
 {
     // The auth server's parameter for the chosen tenant. Program.cs adds it to the sign-in request.
     public const string TenantParameter = "tenant";
@@ -36,12 +39,43 @@ public class AccountController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             OpenIdConnectDefaults.AuthenticationScheme);
 
-    // Signs in again to the chosen tenant. The auth server remembers the user, so nothing is asked.
+    // Switches to another tenant with the refresh token: the browser does not visit the auth server.
     [HttpPost, ValidateAntiForgeryToken]
-    public IActionResult SwitchTenant(Guid tenantId)
+    public async Task<IActionResult> SwitchTenant(Guid tenantId)
     {
-        var properties = new OpenIdConnectChallengeProperties { RedirectUri = "/App" };
-        properties.Items[TenantParameter] = tenantId.ToString();
-        return Challenge(properties);
+        var result = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        var refreshToken = result.Properties?.GetTokenValue("refresh_token");
+
+        var tokens = refreshToken is null ? null : await authServer.SwitchTenantAsync(refreshToken, tenantId);
+
+        // No refresh token (signed in before it was asked for) or refused: sign in again to the tenant.
+        // The auth server remembers the user, so usually nothing is asked.
+        if (tokens is null)
+        {
+            var challenge = new OpenIdConnectChallengeProperties { RedirectUri = "/App" };
+            challenge.Items[TenantParameter] = tenantId.ToString();
+            return Challenge(challenge);
+        }
+
+        // The same user with the new tenant's tenant_id and roles from the new ID token.
+        var idToken = new JsonWebToken(tokens.IdToken);
+        var identity = (ClaimsIdentity)result.Principal!.Identity!;
+        var claims = identity.Claims
+            .Where(c => c.Type is not ("tenant_id" or "role"))
+            .Concat(idToken.Claims.Where(c => c.Type is "tenant_id" or "role")
+                .Select(c => new Claim(c.Type, c.Value)));
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            claims, identity.AuthenticationType, identity.NameClaimType, identity.RoleClaimType));
+
+        var properties = result.Properties!;
+        properties.UpdateTokenValue("access_token", tokens.AccessToken);
+        properties.UpdateTokenValue("id_token", tokens.IdToken);
+        properties.UpdateTokenValue("refresh_token", tokens.RefreshToken);
+        properties.UpdateTokenValue("expires_at",
+            DateTimeOffset.UtcNow.AddSeconds(tokens.ExpiresIn).ToString("o", CultureInfo.InvariantCulture));
+
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
+        return Redirect("/App");
     }
 }

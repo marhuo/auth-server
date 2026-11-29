@@ -165,6 +165,13 @@ public class TokenService(
         return token;
     }
 
+    // The client's refresh token without exchanging it, or null. For checks before the exchange.
+    public async Task<RefreshToken?> FindRefreshTokenAsync(string rawToken, Guid clientId)
+    {
+        var token = await refreshTokens.GetByHashAsync(OpaqueToken.Hash(rawToken));
+        return token?.ClientId == clientId ? token : null;
+    }
+
     public Task RevokeFamilyAsync(Guid familyId) =>
         refreshTokens.RevokeFamilyAsync(familyId, timeProvider.GetUtcNow());
 

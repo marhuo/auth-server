@@ -101,13 +101,34 @@ public class TokenController(
 
         var requested = SplitScopes(form["scope"].ToString());
 
+        // Optional tenant: switches the tokens to another organization of the user, without the browser
+        // visiting the auth server.
+        Guid? switchToTenantId = null;
+        var tenantValue = form["tenant"].ToString();
+        if (tenantValue != "")
+        {
+            if (!Guid.TryParse(tenantValue, out var chosenTenantId))
+            {
+                return OAuthError("invalid_request", "tenant is not valid.");
+            }
+
+            // Checked before the exchange, so that a refused switch leaves the refresh token usable.
+            var current = await tokenService.FindRefreshTokenAsync(token, client.Id);
+            if (current is not null && !await IsAllowedToSignInAsync(client, current.UserId, chosenTenantId))
+            {
+                return OAuthError("invalid_grant", "The user has no access to the tenant.");
+            }
+
+            switchToTenantId = chosenTenantId;
+        }
+
         var renewedRefreshToken = await tokenService.RenewRefreshTokenAsync(token, client.Id, requested);
         if (renewedRefreshToken is null)
         {
             return OAuthError("invalid_grant", "The refresh token is invalid.");
         }
 
-        var tenantId = renewedRefreshToken.TenantId;
+        var tenantId = switchToTenantId ?? renewedRefreshToken.TenantId;
         var userId = renewedRefreshToken.UserId;
         var refreshTokenScopes = renewedRefreshToken.Scopes;
 

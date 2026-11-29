@@ -55,13 +55,14 @@ builder.Services.AddAuthentication(options =>
         options.Scope.Add("openid");
         options.Scope.Add("profile");
         options.Scope.Add("email");
+        options.Scope.Add("offline_access"); // A refresh token, used for the tenant switch (AccountController).
+        options.SaveTokens = true; // Keeps the tokens in the sign-in cookie.
         options.MapInboundClaims = false;
         options.GetClaimsFromUserInfoEndpoint = true; // The user's tenants come from connect/userinfo.
         options.ClaimActions.MapJsonKey("tenants", "tenants"); // One claim per tenant: {"id":...,"name":...}
         options.TokenValidationParameters.NameClaimType = "email";
         options.TokenValidationParameters.RoleClaimType = "role";
 
-        // Tenant switch: sends the chosen tenant to the auth server.
         // The auth server redirects back after sign-out only when it knows the client (client_id).
         options.Events.OnRedirectToIdentityProviderForSignOut = context =>
         {
@@ -69,6 +70,7 @@ builder.Services.AddAuthentication(options =>
             return Task.CompletedTask;
         };
 
+        // Sends the chosen tenant (sign-in again, AccountController) and the invited email to the auth server.
         options.Events.OnRedirectToIdentityProvider = context =>
         {
             if (context.Properties.Items.TryGetValue(AccountController.TenantParameter, out var tenantId))
