@@ -67,21 +67,6 @@ public class RoleRepository(AuthDbContext db) : IRoleRepository
     public Task<bool> AnyForResourceServerAsync(Guid resourceServerId) =>
         db.Roles.AnyAsync(r => r.ResourceServerId == resourceServerId);
 
-    public Task<List<Guid>> GetIdsByResourceServerAsync(Guid resourceServerId) =>
-        db.Roles.Where(r => r.ResourceServerId == resourceServerId).Select(r => r.Id).ToListAsync();
-
-    public Task<List<string>> GetAuthServerRoleNamesAsync(Guid userId) =>
-        db.UserRoles
-            .Where(ur => ur.UserId == userId && ur.Role.ResourceServer.IsAuthServer)
-            .Select(ur => ur.Role.Name)
-            .ToListAsync();
-
-    public Task<List<Guid>> GetAuthServerRoleIdsAsync(Guid userId) =>
-        db.UserRoles
-            .Where(ur => ur.UserId == userId && ur.Role.ResourceServer.IsAuthServer)
-            .Select(ur => ur.RoleId)
-            .ToListAsync();
-
     public async Task CreateAsync(Role role)
     {
         db.Roles.Add(RoleEntity.FromDomain(role));

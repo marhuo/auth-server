@@ -173,7 +173,7 @@ public class TokenService(
     // The names of the user's roles in the tenant (the role claim).
     private async Task<string[]> GetTenantRoleNamesAsync(User user, Guid tenantId)
     {
-        var roleIds = user.Roles.Where(r => r.TenantId == tenantId).Select(r => r.RoleId).ToList();
+        var roleIds = user.RoleIdsInTenant(tenantId);
         if (roleIds.Count == 0)
             return [];
 

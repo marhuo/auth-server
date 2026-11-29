@@ -66,7 +66,7 @@ public class UserSession(UserAuthenticationService userService, TimeProvider tim
         };
 
         // Only auth server roles (e.g. AuthServerAdmin), not tenant roles.
-        claims.AddRange((await userService.GetAuthServerRoleNamesAsync(user.Id)).Select(r => new Claim(ClaimTypes.Role, r)));
+        claims.AddRange((await userService.GetAuthServerRoleNamesAsync(user)).Select(r => new Claim(ClaimTypes.Role, r)));
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
     }

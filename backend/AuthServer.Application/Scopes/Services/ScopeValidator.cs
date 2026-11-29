@@ -74,7 +74,7 @@ public class ScopeValidator(IScopeRepository scopes, IResourceServerRepository r
     // Standard scopes and the auth server's own scopes can only have their display name changed.
     private async Task<bool> IsProtectedAsync(Scope scope) =>
         scope.IsStandard
-        || (scope.ResourceServerId is { } id && await resourceServers.IsAuthServerAsync(id) == true);
+        || (scope.ResourceServerId is { } id && (await resourceServers.GetByIdAsync(id))?.IsAuthServer == true);
 
     private static void ValidateResourceServerRequired(ErrorCollector errors, Guid? resourceServerId)
     {
@@ -86,13 +86,11 @@ public class ScopeValidator(IScopeRepository scopes, IResourceServerRepository r
 
     private async Task ValidateResourceServerAsync(Guid resourceServerId)
     {
-        var isAuthServer = await resourceServers.IsAuthServerAsync(resourceServerId);
-
-        if (isAuthServer is null)
-            throw new ValidationException(
+        var resourceServer = await resourceServers.GetByIdAsync(resourceServerId)
+            ?? throw new ValidationException(
                 Errors.NotFound(nameof(ScopeCreateRequest.ResourceServerId), "Resource server", "Resurssipalvelinta"));
 
-        if (isAuthServer == true)
+        if (resourceServer.IsAuthServer)
             throw new ValidationException(nameof(ScopeCreateRequest.ResourceServerId), ErrorCode.NotAllowed,
                 "Scopes cannot be added to the auth server.",
                 "Auth serverille ei voi lisätä scopeja.");

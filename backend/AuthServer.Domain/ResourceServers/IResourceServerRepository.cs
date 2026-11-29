@@ -16,12 +16,7 @@ public interface IResourceServerRepository
     // Ordered by audience. SearchTerm matches the audience.
     Task<PagedList<ResourceServer>> GetPagedListAsync(PagedListQuery query);
 
-    Task<bool> ExistsAsync(Guid id);
-
     Task<ResourceServer?> GetByAudienceAsync(string audience);
-
-    // Returns null if the resource server does not exist.
-    Task<bool?> IsAuthServerAsync(Guid id);
 
     Task<bool> AudienceExistsAsync(string audience, Guid? excludeId = null);
 

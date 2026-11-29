@@ -27,7 +27,7 @@ public class ClientValidator(
             string.IsNullOrWhiteSpace(request.InitiateLoginUri) ? null : request.InitiateLoginUri.Trim());
         errors.ThrowIfAny();
 
-        if (!await resourceServers.ExistsAsync(request.TargetResourceServerId))
+        if (await resourceServers.GetByIdAsync(request.TargetResourceServerId) is null)
             throw new ValidationException(
                 Errors.NotFound(nameof(request.TargetResourceServerId), "Resource server", "Resurssipalvelinta"));
 
@@ -84,7 +84,7 @@ public class ClientValidator(
 
     private async Task ValidateTenantAsync(Guid? tenantId)
     {
-        if (tenantId is { } id && !await tenants.ExistsAsync(id))
+        if (tenantId is { } id && await tenants.GetByIdAsync(id) is null)
             throw new ValidationException(Errors.NotFound("tenantId", "Tenant", "Asiakasta"));
     }
 

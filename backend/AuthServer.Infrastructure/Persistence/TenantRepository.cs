@@ -43,21 +43,6 @@ public class TenantRepository(AuthDbContext db) : ITenantRepository
         return tenants.OrderBy(t => t.NormalizedName).ToPagedListAsync(query, e => e.ToDomain());
     }
 
-    public async Task<List<Tenant>> GetUserTenantsAsync(Guid userId, Guid resourceServerId)
-    {
-        var entities = await db.Tenants
-            .AsNoTracking()
-            .Where(t => t.SuspendedAt == null
-                && t.UserRoles.Any(ur => ur.UserId == userId && ur.Role.ResourceServerId == resourceServerId))
-            .OrderBy(t => t.NormalizedName)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
-    }
-
-    public Task<bool> ExistsAsync(Guid id) =>
-        db.Tenants.AnyAsync(t => t.Id == id);
-
     public Task<bool> SlugExistsAsync(string slug, Guid? excludeId = null) =>
         db.Tenants.AnyAsync(t => t.Slug == slug && t.Id != excludeId);
 

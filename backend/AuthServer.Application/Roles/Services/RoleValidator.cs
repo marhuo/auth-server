@@ -25,7 +25,7 @@ public class RoleValidator(IRoleRepository roles, IResourceServerRepository reso
 
         ValidateInput(name, request.Description.Trim());
 
-        if (await resourceServers.IsAuthServerAsync(role.ResourceServerId) == true)
+        if (await IsAuthServerAsync(role.ResourceServerId))
             throw AuthServerRolesAreFixed(nameof(RoleUpdateRequest.ResourceServerId));
 
         await ValidateResourceServerAsync(request.ResourceServerId);
@@ -48,7 +48,7 @@ public class RoleValidator(IRoleRepository roles, IResourceServerRepository reso
 
     public async Task ValidateDeleteAsync(Role role)
     {
-        if (await resourceServers.IsAuthServerAsync(role.ResourceServerId) == true)
+        if (await IsAuthServerAsync(role.ResourceServerId))
             throw AuthServerRolesAreFixed("id");
 
         if (await roles.IsAssignedToUsersAsync(role.Id))
@@ -68,15 +68,16 @@ public class RoleValidator(IRoleRepository roles, IResourceServerRepository reso
 
     private async Task ValidateResourceServerAsync(Guid resourceServerId)
     {
-        var isAuthServer = await resourceServers.IsAuthServerAsync(resourceServerId);
-
-        if (isAuthServer is null)
-            throw new ValidationException(
+        var resourceServer = await resourceServers.GetByIdAsync(resourceServerId)
+            ?? throw new ValidationException(
                 Errors.NotFound(nameof(RoleCreateRequest.ResourceServerId), "Resource server", "Resurssipalvelinta"));
 
-        if (isAuthServer == true)
+        if (resourceServer.IsAuthServer)
             throw AuthServerRolesAreFixed(nameof(RoleCreateRequest.ResourceServerId));
     }
+
+    private async Task<bool> IsAuthServerAsync(Guid resourceServerId) =>
+        (await resourceServers.GetByIdAsync(resourceServerId))?.IsAuthServer == true;
 
     private static ValidationException AuthServerRolesAreFixed(string key) =>
         new(key, ErrorCode.NotAllowed,

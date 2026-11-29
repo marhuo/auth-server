@@ -1,11 +1,18 @@
 using AuthServer.Application.Common.Messages;
 using AuthServer.Application.Tenants.Messages;
 using AuthServer.Domain.Common;
+using AuthServer.Domain.Roles;
 using AuthServer.Domain.Tenants;
+using AuthServer.Domain.Users;
 
 namespace AuthServer.Application.Tenants.Services;
 
-public class TenantService(ITenantRepository tenants, TenantValidator validator, TimeProvider timeProvider)
+public class TenantService(
+    ITenantRepository tenants,
+    IUserRepository users,
+    IRoleRepository roles,
+    TenantValidator validator,
+    TimeProvider timeProvider)
 {
     public async Task<TenantDto?> GetByIdAsync(Guid id)
     {
@@ -34,13 +41,13 @@ public class TenantService(ITenantRepository tenants, TenantValidator validator,
     // Tenants the user can sign in to through a client of the resource server.
     public async Task<List<TenantDto>> GetUserTenantsAsync(Guid userId, Guid resourceServerId)
     {
-        var list = await tenants.GetUserTenantsAsync(userId, resourceServerId);
+        var list = await LoadUserTenantsAsync(userId, resourceServerId);
         return list.Select(TenantDto.ToDto).ToList();
     }
 
     public async Task<List<Guid>> GetUserTenantIdsAsync(Guid userId, Guid resourceServerId)
     {
-        var list = await tenants.GetUserTenantsAsync(userId, resourceServerId);
+        var list = await LoadUserTenantsAsync(userId, resourceServerId);
         return list.Select(t => t.Id).ToList();
     }
 
@@ -122,4 +129,27 @@ public class TenantService(ITenantRepository tenants, TenantValidator validator,
     private async Task<Tenant> LoadAsync(Guid id) =>
         await tenants.GetByIdAsync(id)
         ?? throw new ValidationException(Errors.NotFound(nameof(id), "Tenant", "Asiakasta"));
+
+    // Tenants that are not suspended and in which the user has a role of the resource server.
+    // Ordered by normalized name.
+    private async Task<List<Tenant>> LoadUserTenantsAsync(Guid userId, Guid resourceServerId)
+    {
+        var user = await users.GetByIdAsync(userId);
+        if (user is null)
+            return [];
+
+        var tenantRoles = user.Roles.Where(r => r.TenantId is not null).ToList();
+        var resourceServerRoleIds = (await roles.GetByIdsAsync(tenantRoles.Select(r => r.RoleId).ToList()))
+            .Where(r => r.ResourceServerId == resourceServerId)
+            .Select(r => r.Id)
+            .ToHashSet();
+
+        var tenantIds = tenantRoles
+            .Where(r => resourceServerRoleIds.Contains(r.RoleId))
+            .Select(r => r.TenantId!.Value)
+            .ToList();
+
+        var list = await tenants.GetByIdsAsync(tenantIds);
+        return list.Where(t => !t.IsSuspended).ToList();
+    }
 }

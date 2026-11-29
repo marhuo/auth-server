@@ -19,17 +19,6 @@ public interface IRoleRepository
 
     Task<bool> AnyForResourceServerAsync(Guid resourceServerId);
 
-    Task<List<Guid>> GetIdsByResourceServerAsync(Guid resourceServerId);
-
-
-    // Names of the user's auth server roles.
-    Task<List<string>> GetAuthServerRoleNamesAsync(Guid userId);
-
-
-    // Ids of the auth server roles the user holds.
-    Task<List<Guid>> GetAuthServerRoleIdsAsync(Guid userId);
-
-
     Task CreateAsync(Role role);
 
     Task UpdateAsync(Role role);

@@ -59,15 +59,6 @@ public class ResourceServerRepository(AuthDbContext db) : IResourceServerReposit
         return resourceServers.OrderBy(rs => rs.Audience).ToPagedListAsync(query, e => e.ToDomain());
     }
 
-    public Task<bool> ExistsAsync(Guid id) =>
-        db.ResourceServers.AnyAsync(rs => rs.Id == id);
-
-    public Task<bool?> IsAuthServerAsync(Guid id) =>
-        db.ResourceServers
-            .Where(rs => rs.Id == id)
-            .Select(rs => (bool?)rs.IsAuthServer)
-            .SingleOrDefaultAsync();
-
     public async Task<ResourceServer?> GetByAudienceAsync(string audience)
     {
         var entity = await db.ResourceServers.AsNoTracking().SingleOrDefaultAsync(rs => rs.Audience == audience);

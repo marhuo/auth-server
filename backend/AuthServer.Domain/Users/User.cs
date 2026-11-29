@@ -108,6 +108,13 @@ public sealed class User : AggregateRoot
     // Lock or unlock by an admin.
     public void SetLocked(bool locked) => Locked = locked;
 
+    // Auth server roles are the roles without a tenant (UserValidator rejects others without one).
+    [JsonIgnore]
+    public IReadOnlyList<Guid> AuthServerRoleIds => _roles.Where(r => r.TenantId is null).Select(r => r.RoleId).ToList();
+
+    public List<Guid> RoleIdsInTenant(Guid tenantId) =>
+        _roles.Where(r => r.TenantId == tenantId).Select(r => r.RoleId).ToList();
+
     public bool HasRole(Guid roleId, Guid? tenantId) =>
         _roles.Any(r => r.RoleId == roleId && r.TenantId == tenantId);
 

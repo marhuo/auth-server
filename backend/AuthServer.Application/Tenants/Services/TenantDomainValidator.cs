@@ -14,7 +14,7 @@ public class TenantDomainValidator(ITenantRepository tenants, ITenantDomainRepos
         TenantDomain.ValidateName(errors, name);
         errors.ThrowIfAny();
 
-        if (!await tenants.ExistsAsync(request.TenantId))
+        if (await tenants.GetByIdAsync(request.TenantId) is null)
             throw new ValidationException(Errors.NotFound(nameof(request.TenantId), "Tenant", "Asiakasta"));
 
         if (await domains.NameExistsInTenantAsync(request.TenantId, name))

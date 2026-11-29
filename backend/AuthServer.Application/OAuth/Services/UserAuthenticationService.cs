@@ -109,6 +109,9 @@ public class UserAuthenticationService(
     public Task<User?> GetByIdAsync(Guid id) =>
         users.GetByIdAsync(id);
 
-    public Task<List<string>> GetAuthServerRoleNamesAsync(Guid userId) =>
-        roles.GetAuthServerRoleNamesAsync(userId);
+    public async Task<List<string>> GetAuthServerRoleNamesAsync(User user)
+    {
+        var authServerRoles = await roles.GetByIdsAsync(user.AuthServerRoleIds);
+        return authServerRoles.Select(r => r.Name).ToList();
+    }
 }

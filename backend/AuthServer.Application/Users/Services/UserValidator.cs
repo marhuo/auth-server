@@ -47,7 +47,7 @@ public class UserValidator(
 
         // Locking a user must not remove the last active admin.
         if (request.Locked && !user.Locked)
-            await ValidateNotLastAuthServerAdminAsync(user.Id, nameof(request.Locked));
+            await ValidateNotLastAuthServerAdminAsync(user, nameof(request.Locked));
 
         var normalized = User.NormalizeEmail(request.Email);
         if (normalized != user.NormalizedEmail && await users.EmailTakenAsync(normalized, excludeUserId: user.Id))
@@ -91,7 +91,7 @@ public class UserValidator(
         var role = await roles.GetByIdAsync(roleId)
             ?? throw new ValidationException(Errors.NotFound(key, "Role", "Roolia"));
 
-        if (await resourceServers.IsAuthServerAsync(role.ResourceServerId) == true)
+        if (await IsAuthServerAsync(role.ResourceServerId))
         {
             if (tenantId is not null)
                 throw new ValidationException(key, ErrorCode.NotAllowed,
@@ -106,22 +106,25 @@ public class UserValidator(
                 "A tenant role needs a tenant.",
                 "Asiakaskohtainen rooli vaatii asiakkaan.");
 
-        if (!await tenants.ExistsAsync(id))
+        if (await tenants.GetByIdAsync(id) is null)
             throw new ValidationException(Errors.NotFound(key, "Tenant", "Asiakasta"));
     }
 
     private async Task<bool> IsAuthServerRoleAsync(Guid roleId)
     {
         var role = await roles.GetByIdAsync(roleId);
-        return role is not null && await resourceServers.IsAuthServerAsync(role.ResourceServerId) == true;
+        return role is not null && await IsAuthServerAsync(role.ResourceServerId);
     }
 
+    private async Task<bool> IsAuthServerAsync(Guid resourceServerId) =>
+        (await resourceServers.GetByIdAsync(resourceServerId))?.IsAuthServer == true;
+
     // Every auth server role the user holds must have another holder who is not locked.
-    private async Task ValidateNotLastAuthServerAdminAsync(Guid userId, string key)
+    private async Task ValidateNotLastAuthServerAdminAsync(User user, string key)
     {
-        foreach (var roleId in await roles.GetAuthServerRoleIdsAsync(userId))
+        foreach (var roleId in user.AuthServerRoleIds)
         {
-            if (!await users.HasOtherActiveHolderAsync(roleId, userId))
+            if (!await users.HasOtherActiveHolderAsync(roleId, user.Id))
                 throw new ValidationException(key, ErrorCode.NotAllowed,
                     "The last active holder of an admin role cannot be locked.",
                     "Ylläpitäjäroolin viimeistä aktiivista haltijaa ei voi lukita.");

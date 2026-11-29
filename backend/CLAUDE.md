@@ -141,7 +141,8 @@ Hangfire recurring jobs are classes in `Web/Jobs/` (namespace `AuthServer.Web.Jo
 **Repositories**
 
 - Repositories implement the domain interface and return domain objects, never EF entities.
-- A query method belongs to the repository of the aggregate it reads, not of the aggregate it is filtered by. E.g. a user's auth server role names are in `IRoleRepository` (`GetAuthServerRoleNamesAsync(userId)`), and revoking a user's refresh tokens is in `IRefreshTokenRepository`.
+- A query method belongs to the repository of the aggregate it reads, not of the aggregate it is filtered by. E.g. revoking a user's refresh tokens is in `IRefreshTokenRepository`, and whether a role has another active holder is in `IUserRepository` (`HasOtherActiveHolderAsync`).
+- Prefer `GetByIdAsync` / `GetByIdsAsync` and filtering in code over a new query method that joins aggregates (e.g. a user's tenants: the user's roles → `roles.GetByIdsAsync` → `tenants.GetByIdsAsync`). Few query shapes keep the database cheap and make reads easy to cache by id.
 - Methods that insert new data are named `CreateXxxAsync` / `CreateAsync`, never `Add...`/`Insert...` (e.g. `CreateAsync(Role role)`, `CreateAsync(SignInCode code)`). Updates are `UpdateAsync`, deletes `DeleteAsync(Guid id)`.
 - Read queries use `AsNoTracking()`.
 - Register repositories in `Infrastructure/DependencyInjection.cs`.
