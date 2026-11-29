@@ -35,7 +35,7 @@ public class UserValidator(
     // A new user's email must not belong to another user.
     public async Task ValidateEmailNotTakenAsync(string email)
     {
-        if (await users.EmailTakenAsync(User.NormalizeEmail(email)))
+        if (await users.GetByNormalizedEmailAsync(User.NormalizeEmail(email)) is not null)
             throw new ValidationException(User.EmailTakenError());
     }
 
@@ -50,7 +50,7 @@ public class UserValidator(
             await ValidateNotLastAuthServerAdminAsync(user, nameof(request.Locked));
 
         var normalized = User.NormalizeEmail(request.Email);
-        if (normalized != user.NormalizedEmail && await users.EmailTakenAsync(normalized, excludeUserId: user.Id))
+        if (normalized != user.NormalizedEmail && await users.GetByNormalizedEmailAsync(normalized) is { } other && other.Id != user.Id)
             throw new ValidationException(User.EmailTakenError());
     }
 

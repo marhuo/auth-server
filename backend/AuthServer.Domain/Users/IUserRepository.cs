@@ -14,9 +14,6 @@ public interface IUserRepository
 
     Task<User?> GetByExternalIdAsync(string provider, string providerUserId);
 
-    // Whether another user has the normalized email.
-    Task<bool> EmailTakenAsync(string normalizedEmail, Guid? excludeUserId = null);
-
     // Whether any user holds the role.
     Task<bool> IsRoleAssignedToAnyAsync(Guid roleId);
 

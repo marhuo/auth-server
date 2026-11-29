@@ -64,6 +64,13 @@ public class TenantRepository(AuthDbContext db, HybridCache cache) : ITenantRepo
 
     public async Task DeleteAsync(Guid id)
     {
+        // The users whose roles are deleted: their cached roles change.
+        var users = await db.UserRoles
+            .Where(ur => ur.TenantId == id)
+            .Select(ur => new { ur.UserId, ur.User.NormalizedEmail })
+            .Distinct()
+            .ToListAsync();
+
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         // Rows that point to the tenant first: all foreign keys are Restrict.
@@ -73,7 +80,10 @@ public class TenantRepository(AuthDbContext db, HybridCache cache) : ITenantRepo
 
         await transaction.CommitAsync();
 
-        await cache.RemoveAsync(IdKey(id));
+        await cache.RemoveAsync([
+            IdKey(id),
+            .. users.Select(u => UserRepository.IdKey(u.UserId)),
+            .. users.Select(u => UserRepository.EmailKey(u.NormalizedEmail))]);
     }
 
     // A tenant that nothing points to: no user roles, clients or domains.

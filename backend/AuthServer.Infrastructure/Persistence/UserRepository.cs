@@ -2,15 +2,24 @@ using AuthServer.Domain.Common;
 using AuthServer.Domain.Users;
 using AuthServer.Infrastructure.Persistence.Ef;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Npgsql;
 
 namespace AuthServer.Infrastructure.Persistence;
 
-public class UserRepository(AuthDbContext db) : IUserRepository
+public class UserRepository(AuthDbContext db, HybridCache cache) : IUserRepository
 {
+    // Short: the lock and the roles affect sign-in.
+    private static readonly HybridCacheEntryOptions CacheOptions = new() { Expiration = TimeSpan.FromMinutes(1) };
+
     // Split query: roles and external ids in their own queries, so their rows are not multiplied.
     private IQueryable<UserEntity> ReadQuery =>
         db.Users.AsNoTracking().Include(u => u.UserRoles).Include(u => u.ExternalIds).AsSplitQuery();
+
+    // The user by id and by normalized email. Internal: TenantRepository removes users whose roles it
+    // deletes.
+    internal static string IdKey(Guid id) => $"user:{id}";
+    internal static string EmailKey(string normalizedEmail) => $"user-email:{normalizedEmail}";
 
     public async Task<User?> GetByExternalIdAsync(string provider, string providerUserId)
     {
@@ -19,16 +28,18 @@ public class UserRepository(AuthDbContext db) : IUserRepository
         return entity?.ToDomain();
     }
 
-    public async Task<User?> GetByIdAsync(Guid id)
-    {
-        var entity = await ReadQuery.SingleOrDefaultAsync(u => u.Id == id);
-        return entity?.ToDomain();
-    }
+    public async Task<User?> GetByIdAsync(Guid id) =>
+        (await GetByIdsAsync([id])).SingleOrDefault();
 
     public async Task<User?> GetByNormalizedEmailAsync(string normalizedEmail)
     {
-        var entity = await ReadQuery.SingleOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail);
-        return entity?.ToDomain();
+        var users = await cache.GetOrLoadAsync([normalizedEmail], EmailKey, u => u.NormalizedEmail, async missing =>
+        {
+            var entities = await ReadQuery.Where(u => missing.Contains(u.NormalizedEmail)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
+
+        return users.SingleOrDefault();
     }
 
     public async Task<List<User>> GetByIdsAsync(IReadOnlyCollection<Guid> ids)
@@ -36,14 +47,14 @@ public class UserRepository(AuthDbContext db) : IUserRepository
         if (ids.Count == 0)
             return [];
 
-        var distinctIds = ids.Distinct().ToList();
+        var users = await cache.GetOrLoadAsync(ids, IdKey, u => u.Id, async missing =>
+        {
+            var entities = await ReadQuery.Where(u => missing.Contains(u.Id)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
 
-        var entities = await ReadQuery
-            .Where(u => distinctIds.Contains(u.Id))
-            .OrderBy(u => u.NormalizedEmail)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
+        // Sorted in memory: some come from the cache.
+        return users.OrderBy(u => u.NormalizedEmail).ToList();
     }
 
     public Task<PagedList<User>> GetPagedListAsync(UserPagedListQuery query)
@@ -73,9 +84,6 @@ public class UserRepository(AuthDbContext db) : IUserRepository
         return users.OrderBy(u => u.NormalizedEmail).ToPagedListAsync(query, e => e.ToDomain());
     }
 
-    public Task<bool> EmailTakenAsync(string normalizedEmail, Guid? excludeUserId = null) =>
-        db.Users.AnyAsync(u => u.NormalizedEmail == normalizedEmail && u.Id != excludeUserId);
-
     public Task<bool> IsRoleAssignedToAnyAsync(Guid roleId) =>
         db.UserRoles.AnyAsync(ur => ur.RoleId == roleId);
 
@@ -87,11 +95,17 @@ public class UserRepository(AuthDbContext db) : IUserRepository
 
     public async Task<int> DeleteUnusedInvitedAsync(DateTimeOffset createdBefore)
     {
-        var userIds = db.Users
-            .Where(u => u.Status == UserStatuses.Invited
-                && u.CreatedAt < createdBefore
-                && !u.UserRoles.Any())
-            .Select(u => u.Id);
+        var unused = db.Users.Where(u => u.Status == UserStatuses.Invited
+            && u.CreatedAt < createdBefore
+            && !u.UserRoles.Any());
+
+        // Read first, so that the deleted users can be removed from the cache. The last delete checks
+        // the conditions again: a user may have been given a role in between.
+        var users = await unused.Select(u => new { u.Id, u.NormalizedEmail }).ToListAsync();
+        if (users.Count == 0)
+            return 0;
+
+        var userIds = users.Select(u => u.Id).ToList();
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
@@ -99,9 +113,11 @@ public class UserRepository(AuthDbContext db) : IUserRepository
         await db.RefreshTokens.Where(t => userIds.Contains(t.UserId)).ExecuteDeleteAsync();
         await db.AuthorizationCodes.Where(c => userIds.Contains(c.UserId)).ExecuteDeleteAsync();
         await db.UserExternalIds.Where(x => userIds.Contains(x.UserId)).ExecuteDeleteAsync();
-        var deletedCount = await db.Users.Where(u => userIds.Contains(u.Id)).ExecuteDeleteAsync();
+        var deletedCount = await unused.Where(u => userIds.Contains(u.Id)).ExecuteDeleteAsync();
 
         await transaction.CommitAsync();
+
+        await cache.RemoveAsync(users.SelectMany(u => new[] { IdKey(u.Id), EmailKey(u.NormalizedEmail) }));
         return deletedCount;
     }
 
@@ -122,12 +138,15 @@ public class UserRepository(AuthDbContext db) : IUserRepository
             .Include(u => u.ExternalIds)
             .AsSplitQuery()
             .SingleAsync(u => u.Id == user.Id);
+        var oldEmail = entity.NormalizedEmail;
 
         entity.UpdateFrom(user);
         SyncRoles(entity, user);
         AddNewExternalIds(entity, user);
 
         await SaveAsync();
+
+        await cache.RemoveAsync([IdKey(user.Id), EmailKey(oldEmail), EmailKey(user.NormalizedEmail)]);
     }
 
     private void SyncRoles(UserEntity entity, User user)
