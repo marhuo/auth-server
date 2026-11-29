@@ -161,7 +161,8 @@ public class UserService(
 
         validator.ValidateRemoveFromTenant(resourceServer);
 
-        var tenantRoles = await roles.GetByIdsAsync(user.RoleIdsInTenant(request.TenantId));
+        var tenantRoleIds = user.Roles.Where(r => r.TenantId == request.TenantId).Select(r => r.RoleId).ToList();
+        var tenantRoles = await roles.GetByIdsAsync(tenantRoleIds);
         var roleIds = tenantRoles.Where(r => r.ResourceServerId == resourceServer.Id).Select(r => r.Id).ToList();
         if (!user.RemoveRolesInTenant(roleIds, request.TenantId))
             return;
