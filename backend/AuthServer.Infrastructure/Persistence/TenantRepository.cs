@@ -64,12 +64,13 @@ public class TenantRepository(AuthDbContext db, HybridCache cache) : ITenantRepo
 
     public async Task DeleteAsync(Guid id)
     {
-        // The users whose roles are deleted: their cached roles change.
+        // Read first, to remove them from the cache: the users whose roles change, and the domains.
         var users = await db.UserRoles
             .Where(ur => ur.TenantId == id)
             .Select(ur => new { ur.UserId, ur.User.NormalizedEmail })
             .Distinct()
             .ToListAsync();
+        var domainIds = await db.TenantDomains.Where(d => d.TenantId == id).Select(d => d.Id).ToListAsync();
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
@@ -82,6 +83,8 @@ public class TenantRepository(AuthDbContext db, HybridCache cache) : ITenantRepo
 
         await cache.RemoveAsync([
             IdKey(id),
+            TenantDomainRepository.TenantKey(id),
+            .. domainIds.Select(TenantDomainRepository.IdKey),
             .. users.Select(u => UserRepository.IdKey(u.UserId)),
             .. users.Select(u => UserRepository.EmailKey(u.NormalizedEmail))]);
     }

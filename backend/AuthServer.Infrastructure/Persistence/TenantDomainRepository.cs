@@ -2,28 +2,41 @@ using AuthServer.Domain.Common;
 using AuthServer.Domain.Tenants;
 using AuthServer.Infrastructure.Persistence.Ef;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Npgsql;
 
 namespace AuthServer.Infrastructure.Persistence;
 
-public class TenantDomainRepository(AuthDbContext db) : ITenantDomainRepository
+public class TenantDomainRepository(AuthDbContext db, HybridCache cache) : ITenantDomainRepository
 {
+    private static readonly HybridCacheEntryOptions CacheOptions = new() { Expiration = TimeSpan.FromMinutes(5) };
+
+    // The domain by id, and the tenant's domains. Internal: TenantRepository deletes a tenant's domains.
+    internal static string IdKey(Guid id) => $"tenant-domain:{id}";
+    internal static string TenantKey(Guid tenantId) => $"tenant-domains:{tenantId}";
+
     public async Task<TenantDomain?> GetByIdAsync(Guid id)
     {
-        var entity = await db.TenantDomains.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id);
-        return entity?.ToDomain();
+        var domains = await cache.GetOrLoadAsync([id], IdKey, d => d.Id, async missing =>
+        {
+            var entities = await db.TenantDomains.AsNoTracking().Where(d => missing.Contains(d.Id)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
+
+        return domains.SingleOrDefault();
     }
 
-    public async Task<List<TenantDomain>> GetByTenantIdAsync(Guid tenantId)
-    {
-        var entities = await db.TenantDomains
-            .AsNoTracking()
-            .Where(d => d.TenantId == tenantId)
-            .OrderBy(d => d.Name)
-            .ToListAsync();
+    public Task<List<TenantDomain>> GetByTenantIdAsync(Guid tenantId) =>
+        cache.GetOrCreateAsync(TenantKey(tenantId), async ct =>
+        {
+            var entities = await db.TenantDomains
+                .AsNoTracking()
+                .Where(d => d.TenantId == tenantId)
+                .OrderBy(d => d.Name)
+                .ToListAsync(ct);
 
-        return entities.Select(e => e.ToDomain()).ToList();
-    }
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions).AsTask();
 
     public async Task<List<TenantDomain>> GetVerifiedBatchAsync(Guid? afterId, int batchSize)
     {
@@ -47,10 +60,18 @@ public class TenantDomainRepository(AuthDbContext db) : ITenantDomainRepository
     {
         db.TenantDomains.Add(TenantDomainEntity.FromDomain(domain));
         await db.SaveChangesAsync();
+
+        await cache.RemoveAsync(TenantKey(domain.TenantId));
     }
 
-    public Task DeleteAsync(Guid id) =>
-        db.TenantDomains.Where(d => d.Id == id).ExecuteDeleteAsync();
+    public async Task DeleteAsync(Guid id)
+    {
+        var tenantId = await db.TenantDomains.Where(d => d.Id == id).Select(d => (Guid?)d.TenantId).SingleOrDefaultAsync();
+
+        await db.TenantDomains.Where(d => d.Id == id).ExecuteDeleteAsync();
+
+        await cache.RemoveAsync(tenantId is { } t ? [IdKey(id), TenantKey(t)] : [IdKey(id)]);
+    }
 
     public async Task UpdateAsync(TenantDomain domain)
     {
@@ -71,5 +92,7 @@ public class TenantDomainRepository(AuthDbContext db) : ITenantDomainRepository
             db.ChangeTracker.Clear();
             throw new ValidationException(TenantDomain.VerifiedByOtherTenantError());
         }
+
+        await cache.RemoveAsync([IdKey(domain.Id), TenantKey(domain.TenantId)]);
     }
 }
