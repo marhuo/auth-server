@@ -153,6 +153,16 @@ Hangfire recurring jobs are classes in `Web/Jobs/` (namespace `AuthServer.Web.Jo
 - Tenant-scoped indexes start with `TenantId`, because every query is filtered by tenant.
 - Substring search (`ILIKE '%term%'`) needs a trigram GIN index: `.HasMethod("gin").HasOperators("gin_trgm_ops")`. The `pg_trgm` extension is enabled.
 
+**Caching**
+
+- `HybridCache` (`AddHybridCache` in `Infrastructure/DependencyInjection.cs`), in memory only for now. Caching is done inside the repositories, not in decorators.
+- Cached: lookups by id and by a unique key (client id, audience, role and scope name, normalized email, a tenant's domains). Not cached: paged lists, `Any`/exists checks across tables, and tokens and codes (single-use, must always be exact).
+- `GetByIdAsync` calls `GetByIdsAsync`, which uses `HybridCacheExtensions.GetOrLoadAsync`: cached items from the cache, the missing ones with one query. The result is sorted in memory. `GetOrLoadAsync` does not cache "not found".
+- A lookup that caches a key → id with `GetOrCreateAsync` also caches "not found" (null): its `CreateAsync` removes that key.
+- Every write removes the keys it affects after saving, including the keys of old values (old name, email, audience). A bulk `ExecuteDeleteAsync` reads the ids first. A repository that changes another aggregate's rows also removes that aggregate's keys (e.g. `TenantRepository.DeleteAsync` deletes user roles and domains); the key functions are `internal static` for this. Never write to cached tables outside their repository (the seeders run at startup, when the cache is empty).
+- Keys: `<aggregate>:{id}` and `<aggregate>-<field>:{value}`. Each repository has its own `CacheOptions`: Scope, Role and ResourceServer 10 minutes; Client, Tenant and TenantDomain 5 minutes; User 1 minute (the lock and the roles affect sign-in).
+- With several servers, a removal only clears the local memory: other servers see the change when the entry expires. When Redis is added as the second level, prefix the keys with the build version, so a new release never reads JSON serialized by the old model.
+
 ### API
 
 **Controller groups**
