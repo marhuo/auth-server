@@ -9,13 +9,10 @@ public interface IRoleRepository
 
     Task<PagedList<Role>> GetPagedListAsync(RolePagedListQuery query);
 
-    // Roles of the products (any resource server except the auth server); role names are unique
-    // across resource servers. Keys are role names. Names must be normalized with Role.NormalizeName.
-    Task<Dictionary<string, Guid>> GetProductRoleIdsByNamesAsync(IReadOnlyCollection<string> names);
+    // Tenant role ids by name; auth server roles are never found. Names normalized with Role.NormalizeName.
+    Task<Dictionary<string, Guid>> GetTenantRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names);
 
     Task<bool> NameExistsAsync(string name, Guid? excludeId = null);
-
-    Task<bool> IsAssignedToUsersAsync(Guid roleId);
 
     Task<bool> AnyForResourceServerAsync(Guid resourceServerId);
 

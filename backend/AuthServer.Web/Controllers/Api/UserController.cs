@@ -18,7 +18,7 @@ public class UserController(UserService userService, RoleService roleService) : 
     [HttpPost("invite")]
     public async Task<ActionResult<UserInviteResponse>> Invite(UserInviteRequest request)
     {
-        var roleIds = await roleService.GetRequiredProductRoleIdsAsync(request.RoleNames, nameof(request.RoleNames));
+        var roleIds = await roleService.GetRequiredTenantRoleIdsByRoleNamesAsync(request.RoleNames, nameof(request.RoleNames));
 
         var userId = await userService.InviteAsync(new AppUserInviteRequest
         {

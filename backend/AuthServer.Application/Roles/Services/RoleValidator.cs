@@ -2,10 +2,11 @@ using AuthServer.Application.Roles.Messages;
 using AuthServer.Domain.Common;
 using AuthServer.Domain.ResourceServers;
 using AuthServer.Domain.Roles;
+using AuthServer.Domain.Users;
 
 namespace AuthServer.Application.Roles.Services;
 
-public class RoleValidator(IRoleRepository roles, IResourceServerRepository resourceServers)
+public class RoleValidator(IRoleRepository roles, IResourceServerRepository resourceServers, IUserRepository users)
 {
     public async Task ValidateCreateAsync(RoleCreateRequest request)
     {
@@ -30,7 +31,7 @@ public class RoleValidator(IRoleRepository roles, IResourceServerRepository reso
 
         await ValidateResourceServerAsync(request.ResourceServerId);
 
-        var assigned = await roles.IsAssignedToUsersAsync(role.Id);
+        var assigned = await users.IsRoleAssignedToAnyAsync(role.Id);
 
         if (assigned && role.ResourceServerId != request.ResourceServerId)
             throw new ValidationException(nameof(RoleUpdateRequest.ResourceServerId), ErrorCode.NotAllowed,
@@ -51,7 +52,7 @@ public class RoleValidator(IRoleRepository roles, IResourceServerRepository reso
         if (await IsAuthServerAsync(role.ResourceServerId))
             throw AuthServerRolesAreFixed("id");
 
-        if (await roles.IsAssignedToUsersAsync(role.Id))
+        if (await users.IsRoleAssignedToAnyAsync(role.Id))
             throw new ValidationException("id", ErrorCode.NotAllowed,
                 "The role cannot be deleted while it is assigned to users.",
                 "Roolia ei voi poistaa, kun se on annettu käyttäjille.");

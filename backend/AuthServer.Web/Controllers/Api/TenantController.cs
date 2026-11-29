@@ -26,7 +26,7 @@ public class TenantController(
     public async Task<ActionResult<TenantCreateResponse>> Create(TenantCreateRequest request)
     {
         // Resolved before the tenant is created, so unknown role names do not leave a tenant without an admin.
-        var roleIds = await roleService.GetRequiredProductRoleIdsAsync(
+        var roleIds = await roleService.GetRequiredTenantRoleIdsByRoleNamesAsync(
             request.AdminRoleNames, nameof(request.AdminRoleNames));
 
         var tenantId = await tenantService.CreateAsync(new AppTenantCreateRequest { Name = request.Name });

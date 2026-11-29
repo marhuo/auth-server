@@ -5,13 +5,11 @@ namespace AuthServer.Web.Controllers.Api;
 
 public static class RoleServiceExtensions
 {
-    // Resolves role names of any product to ids; auth server roles are never found. Which product role
-    // is the right one (e.g. the admin role) is the caller's responsibility. Throws a
-    // ValidationException with the given key when any of the names is not found.
-    public static async Task<List<Guid>> GetRequiredProductRoleIdsAsync(
+    // Tenant role names to ids; auth server roles are never found. Throws when a name is not found.
+    public static async Task<List<Guid>> GetRequiredTenantRoleIdsByRoleNamesAsync(
         this RoleService roleService, IReadOnlyCollection<string> names, string key)
     {
-        var idsByName = await roleService.GetProductRoleIdsByNamesAsync(names);
+        var idsByName = await roleService.GetTenantRoleIdsByRoleNamesAsync(names);
 
         var missing = idsByName.Where(p => p.Value is null).Select(p => p.Key).ToList();
         if (missing.Count > 0)

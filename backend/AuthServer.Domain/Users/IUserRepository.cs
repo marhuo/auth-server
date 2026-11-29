@@ -17,6 +17,9 @@ public interface IUserRepository
     // Whether another user has the normalized email.
     Task<bool> EmailTakenAsync(string normalizedEmail, Guid? excludeUserId = null);
 
+    // Whether any user holds the role.
+    Task<bool> IsRoleAssignedToAnyAsync(Guid roleId);
+
     // Whether a user other than userId, who can sign in (not locked by an admin), holds the role.
     Task<bool> HasOtherActiveHolderAsync(Guid roleId, Guid userId);
 

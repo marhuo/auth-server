@@ -76,6 +76,9 @@ public class UserRepository(AuthDbContext db) : IUserRepository
     public Task<bool> EmailTakenAsync(string normalizedEmail, Guid? excludeUserId = null) =>
         db.Users.AnyAsync(u => u.NormalizedEmail == normalizedEmail && u.Id != excludeUserId);
 
+    public Task<bool> IsRoleAssignedToAnyAsync(Guid roleId) =>
+        db.UserRoles.AnyAsync(ur => ur.RoleId == roleId);
+
     public Task<bool> HasOtherActiveHolderAsync(Guid roleId, Guid userId) =>
         db.UserRoles.AnyAsync(ur =>
             ur.RoleId == roleId

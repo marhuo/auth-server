@@ -2,17 +2,25 @@ using AuthServer.Domain.Common;
 using AuthServer.Domain.Roles;
 using AuthServer.Infrastructure.Persistence.Ef;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Npgsql;
 
 namespace AuthServer.Infrastructure.Persistence;
 
-public class RoleRepository(AuthDbContext db) : IRoleRepository
+public class RoleRepository(AuthDbContext db, HybridCache cache) : IRoleRepository
 {
-    public async Task<Role?> GetByIdAsync(Guid id)
-    {
-        var entity = await db.Roles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id);
-        return entity?.ToDomain();
-    }
+    private static readonly HybridCacheEntryOptions CacheOptions = new() { Expiration = TimeSpan.FromMinutes(10) };
+
+    // The role by id, and the id by name.
+    private static string IdKey(Guid id) => $"role:{id}";
+    private static string NameKey(string name) => $"role-name:{name}";
+
+    public Task<Role?> GetByIdAsync(Guid id) =>
+        cache.GetOrCreateAsync(IdKey(id), async ct =>
+        {
+            var entity = await db.Roles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct);
+            return entity?.ToDomain();
+        }, CacheOptions).AsTask();
 
     public async Task<List<Role>> GetByIdsAsync(IReadOnlyCollection<Guid> ids)
     {
@@ -48,7 +56,7 @@ public class RoleRepository(AuthDbContext db) : IRoleRepository
         return roles.OrderBy(r => r.Name).ToPagedListAsync(query, e => e.ToDomain());
     }
 
-    public async Task<Dictionary<string, Guid>> GetProductRoleIdsByNamesAsync(IReadOnlyCollection<string> names)
+    public async Task<Dictionary<string, Guid>> GetTenantRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names)
     {
         if (names.Count == 0)
             return [];
@@ -58,11 +66,14 @@ public class RoleRepository(AuthDbContext db) : IRoleRepository
             .ToDictionaryAsync(r => r.Name, r => r.Id);
     }
 
-    public Task<bool> NameExistsAsync(string name, Guid? excludeId = null) =>
-        db.Roles.AnyAsync(r => r.Name == name && r.Id != excludeId);
+    public async Task<bool> NameExistsAsync(string name, Guid? excludeId = null)
+    {
+        var id = await cache.GetOrCreateAsync(NameKey(name), async ct =>
+            await db.Roles.Where(r => r.Name == name).Select(r => (Guid?)r.Id).SingleOrDefaultAsync(ct),
+            CacheOptions);
 
-    public Task<bool> IsAssignedToUsersAsync(Guid roleId) =>
-        db.UserRoles.AnyAsync(ur => ur.RoleId == roleId);
+        return id is { } roleId && roleId != excludeId;
+    }
 
     public Task<bool> AnyForResourceServerAsync(Guid resourceServerId) =>
         db.Roles.AnyAsync(r => r.ResourceServerId == resourceServerId);
@@ -71,17 +82,30 @@ public class RoleRepository(AuthDbContext db) : IRoleRepository
     {
         db.Roles.Add(RoleEntity.FromDomain(role));
         await SaveAsync();
+
+        // A lookup before the create may have cached "not found".
+        await cache.RemoveAsync(NameKey(role.Name));
     }
 
     public async Task UpdateAsync(Role role)
     {
         var entity = await db.Roles.SingleAsync(r => r.Id == role.Id);
+        var oldName = entity.Name;
+
         entity.UpdateFrom(role);
         await SaveAsync();
+
+        await cache.RemoveAsync([IdKey(role.Id), NameKey(oldName), NameKey(role.Name)]);
     }
 
-    public Task DeleteAsync(Guid id) =>
-        db.Roles.Where(r => r.Id == id).ExecuteDeleteAsync();
+    public async Task DeleteAsync(Guid id)
+    {
+        var name = await db.Roles.Where(r => r.Id == id).Select(r => r.Name).SingleOrDefaultAsync();
+
+        await db.Roles.Where(r => r.Id == id).ExecuteDeleteAsync();
+
+        await cache.RemoveAsync(name is null ? [IdKey(id)] : [IdKey(id), NameKey(name)]);
+    }
 
     private async Task SaveAsync()
     {
