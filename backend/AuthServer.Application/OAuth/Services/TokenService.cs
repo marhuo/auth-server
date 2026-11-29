@@ -175,6 +175,14 @@ public class TokenService(
     public Task RevokeFamilyAsync(Guid familyId) =>
         refreshTokens.RevokeFamilyAsync(familyId, timeProvider.GetUtcNow());
 
+    // The client id (aud) of an ID token this server issued, or null if the token is not valid. An expired
+    // token is accepted: a sign-out may come long after the sign-in.
+    public async Task<string?> GetIdTokenClientIdAsync(string idToken)
+    {
+        var claims = await signer.ReadSignedAsync(idToken, Options.Issuer);
+        return claims?.GetValueOrDefault("aud");
+    }
+
     // JSON Web Key Set of the signing keys (/.well-known/jwks.json).
     public async Task<object> GetJwksAsync() =>
         new { keys = await signingKeys.GetPublicJwksAsync() };

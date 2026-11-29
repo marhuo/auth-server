@@ -40,7 +40,7 @@ public class AuthorizeController(
         {
             return BadRequest("Invalid client_id or redirect_uri.");
         }
-
+        // Only authorization code flow is supported
         if (Request.Query["response_type"] != "code")
         {
             return RedirectError(redirectUri, state, "unsupported_response_type", "Only response_type=code is supported.");
@@ -51,6 +51,7 @@ public class AuthorizeController(
             return RedirectError(redirectUri, state, "unauthorized_client", "The client is not allowed to use the authorization code flow.");
         }
 
+        // PKCE: code_challenge = SHA-256 of a secret (code_verifier) that only the client knows.
         var codeChallenge = Request.Query["code_challenge"].ToString();
         if (Request.Query["code_challenge_method"] != "S256" || !CodeChallengeRegex.IsMatch(codeChallenge))
         {

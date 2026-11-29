@@ -7,7 +7,3 @@ Asioita, joita ei ole vielä tehty. Aihekohtaiset ehdotukset ovat myös omissa d
 ## Sähköpostin lähetys
 
 Sähköpostit (kirjautumiskoodi, kutsu) vain kirjoitetaan lokiin (`LoggingUserEmailSender`). Tarvitaan oikea lähetyspalvelu, joka toteuttaa `IUserEmailSender`-rajapinnan. Viestipohjat ovat valmiina, ks. [sähköpostiviestit](sahkopostiviestit.md).
-
-## id_token_hint uloskirjautumisessa
-
-Uloskirjautuminen (`/connect/logout`) tunnistaa tuotteen vain `client_id`-parametrista, ja paluuosoite tarkistetaan sen clientin osoitteista. OpenID Connect -standardin mukaan tuote voi lähettää myös `id_token_hint`-parametrin (käyttäjän ID token), josta auth server saa clientin ja käyttäjän. Monet kirjastot lähettävät sen oletuksena.

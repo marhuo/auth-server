@@ -48,7 +48,7 @@ builder.Services.AddAuthentication(options =>
         options.RequireHttpsMetadata = false; // The auth server runs on http in development.
         options.ClientId = authServer["WebClientId"];
         options.ClientSecret = authServer["WebClientSecret"];
-        options.CallbackPath = "/signin-oidc"; // The client's redirect URI in the auth server.
+        options.CallbackPath = "/signin-oidc"; // The auth server returns here after sign-in. Registered as the client's redirect URI.
         options.ResponseType = "code";
         options.UsePkce = true;
         options.Scope.Clear();
@@ -62,13 +62,6 @@ builder.Services.AddAuthentication(options =>
         options.ClaimActions.MapJsonKey("tenants", "tenants"); // One claim per tenant: {"id":...,"name":...}
         options.TokenValidationParameters.NameClaimType = "email";
         options.TokenValidationParameters.RoleClaimType = "role";
-
-        // The auth server redirects back after sign-out only when it knows the client (client_id).
-        options.Events.OnRedirectToIdentityProviderForSignOut = context =>
-        {
-            context.ProtocolMessage.ClientId = context.Options.ClientId;
-            return Task.CompletedTask;
-        };
 
         // Sends the chosen tenant (sign-in again, AccountController) and the invited email to the auth server.
         options.Events.OnRedirectToIdentityProvider = context =>

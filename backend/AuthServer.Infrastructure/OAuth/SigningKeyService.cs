@@ -106,6 +106,44 @@ public class SigningKeyService(AuthDbContext db, IDataProtectionProvider dataPro
         return new JsonWebTokenHandler().CreateToken(descriptor);
     }
 
+    public async Task<IReadOnlyDictionary<string, string>?> ReadSignedAsync(string jwt, string issuer)
+    {
+        var handler = new JsonWebTokenHandler();
+
+        string keyId;
+        try
+        {
+            keyId = handler.ReadJsonWebToken(jwt).Kid;
+        }
+        catch (ArgumentException)
+        {
+            // Not a JWT.
+            return null;
+        }
+
+        // Retired keys too: the token may be old.
+        var key = await db.SigningKeys.AsNoTracking().SingleOrDefaultAsync(k => k.KeyId == keyId);
+        if (key is null)
+            return null;
+
+        using var rsa = RSA.Create();
+        rsa.ImportFromPem(key.PublicKeyPem);
+
+        var result = await handler.ValidateTokenAsync(jwt, new TokenValidationParameters
+        {
+            ValidIssuer = issuer,
+            ValidateAudience = false,
+            ValidateLifetime = false,
+            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+            IssuerSigningKey = new RsaSecurityKey(rsa) { KeyId = key.KeyId },
+            CryptoProviderFactory = new CryptoProviderFactory { CacheSignatureProviders = false }
+        });
+
+        return result.IsValid
+            ? result.Claims.ToDictionary(c => c.Key, c => c.Value?.ToString() ?? "")
+            : null;
+    }
+
     private async Task CreateActiveKeyAsync()
     {
         using var rsa = RSA.Create(2048);

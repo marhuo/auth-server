@@ -9,8 +9,12 @@ public sealed record JwtContent(
     DateTimeOffset IssuedAt,
     DateTimeOffset ExpiresAt);
 
-// Signs JWTs with the active signing key (RS256).
+// Signs JWTs with the active signing key (RS256), and reads back JWTs it has signed.
 public interface ITokenSigner
 {
     Task<string> SignAsync(JwtContent content);
+
+    // The claims of a JWT signed by this server with any of its keys, or null when the signature or the
+    // issuer is not valid. The lifetime is not checked.
+    Task<IReadOnlyDictionary<string, string>?> ReadSignedAsync(string jwt, string issuer);
 }

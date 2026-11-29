@@ -91,10 +91,7 @@ public sealed class AuthorizationCode : AggregateRoot
         return (code, rawCode);
     }
 
-    // Whether the token endpoint may exchange the code for an access token (and, depending on
-    // the scopes, an ID token and a refresh token). The code can be exchanged only once, by the
-    // same client, with the same redirect URI, before it expires, and with a verifier that
-    // matches the PKCE challenge.
+    // Whether the code may be exchanged for tokens: same client and redirect URI, not used, not expired, PKCE matches.
     public bool CanBeExchangedForAccessToken(Guid clientId, string redirectUri, string codeVerifier, DateTimeOffset now) =>
         ClientId == clientId
         && UsedAt is null
