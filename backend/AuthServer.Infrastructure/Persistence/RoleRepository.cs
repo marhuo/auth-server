@@ -15,27 +15,22 @@ public class RoleRepository(AuthDbContext db, HybridCache cache) : IRoleReposito
     private static string IdKey(Guid id) => $"role:{id}";
     private static string NameKey(string name) => $"role-name:{name}";
 
-    public Task<Role?> GetByIdAsync(Guid id) =>
-        cache.GetOrCreateAsync(IdKey(id), async ct =>
-        {
-            var entity = await db.Roles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct);
-            return entity?.ToDomain();
-        }, CacheOptions).AsTask();
+    public async Task<Role?> GetByIdAsync(Guid id) =>
+        (await GetByIdsAsync([id])).SingleOrDefault();
 
     public async Task<List<Role>> GetByIdsAsync(IReadOnlyCollection<Guid> ids)
     {
         if (ids.Count == 0)
             return [];
 
-        var distinctIds = ids.Distinct().ToList();
+        var roles = await cache.GetOrLoadByIdsAsync(ids, IdKey, r => r.Id, async missing =>
+        {
+            var entities = await db.Roles.AsNoTracking().Where(r => missing.Contains(r.Id)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
 
-        var entities = await db.Roles
-            .AsNoTracking()
-            .Where(r => distinctIds.Contains(r.Id))
-            .OrderBy(r => r.Name)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
+        // Sorted in memory: some come from the cache.
+        return roles.OrderBy(r => r.Name).ToList();
     }
 
     public Task<PagedList<Role>> GetPagedListAsync(RolePagedListQuery query)

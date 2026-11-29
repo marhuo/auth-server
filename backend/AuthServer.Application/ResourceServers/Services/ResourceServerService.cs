@@ -38,9 +38,7 @@ public class ResourceServerService(
         return pagedList.ToDto(ResourceServerDto.ToDto);
     }
 
-    // Also creates the resource server's backend client: a machine client whose target is the auth
-    // server, with the scope auth_server:api, so that the product can create tenants and invite users
-    // through the external API. Giving the right roles there is the product's responsibility.
+    // Also creates the backend client (<audience>-backend) for calling the external API.
     public async Task<Guid> CreateAsync(ResourceServerCreateRequest request)
     {
         await validator.ValidateCreateAsync(request);
@@ -53,7 +51,7 @@ public class ResourceServerService(
             now: now);
 
         var authServer = await resourceServers.GetAuthServerAsync();
-        var apiScopeIds = await scopes.GetIdsByNamesAsync([SystemScopes.AuthServerApi]);
+        var apiScopeIds = (await scopes.GetByNamesAsync([SystemScopes.AuthServerApi])).Select(s => s.Id).ToList();
         if (apiScopeIds.Count != 1)
             throw new InvalidOperationException($"The scope {SystemScopes.AuthServerApi} was not found.");
 

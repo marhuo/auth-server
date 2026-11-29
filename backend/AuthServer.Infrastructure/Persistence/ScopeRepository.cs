@@ -70,31 +70,20 @@ public class ScopeRepository(AuthDbContext db) : IScopeRepository
         return entities.Select(e => e.ToDomain()).ToList();
     }
 
-    public async Task<List<Guid>> GetIdsByNamesAsync(IReadOnlyCollection<string> names)
+    public async Task<List<Scope>> GetByNamesAsync(IReadOnlyCollection<string> names)
     {
         if (names.Count == 0)
             return [];
 
         var distinctNames = names.Distinct().ToList();
 
-        return await db.Scopes
+        var entities = await db.Scopes
+            .AsNoTracking()
             .Where(s => distinctNames.Contains(s.Name))
-            .Select(s => s.Id)
+            .OrderBy(s => s.Name)
             .ToListAsync();
-    }
 
-    public async Task<List<string>> GetAudiencesAsync(IReadOnlyCollection<string> names)
-    {
-        if (names.Count == 0)
-            return [];
-
-        var distinctNames = names.Distinct().ToList();
-
-        return await db.Scopes
-            .Where(s => distinctNames.Contains(s.Name) && s.ResourceServerId != null)
-            .Select(s => s.ResourceServer!.Audience)
-            .Distinct()
-            .ToListAsync();
+        return entities.Select(e => e.ToDomain()).ToList();
     }
 
     public Task<bool> NameExistsAsync(string name, Guid? excludeId = null) =>

@@ -48,8 +48,8 @@ public class ScopeService(IScopeRepository scopes, ScopeValidator validator, Tim
     }
 
     // Ids of the existing scopes with the given names. Used by the OAuth endpoints.
-    public Task<List<Guid>> GetIdsByNamesAsync(IReadOnlyCollection<string> names) =>
-        scopes.GetIdsByNamesAsync(names);
+    public async Task<List<Guid>> GetIdsByNamesAsync(IReadOnlyCollection<string> names) =>
+        (await scopes.GetByNamesAsync(names)).Select(s => s.Id).ToList();
 
     public async Task<Guid> CreateAsync(ScopeCreateRequest request)
     {

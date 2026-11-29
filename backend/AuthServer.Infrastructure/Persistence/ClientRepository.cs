@@ -17,12 +17,8 @@ public class ClientRepository(AuthDbContext db, HybridCache cache) : IClientRepo
     private static string IdKey(Guid id) => $"client:{id}";
     private static string ClientIdKey(string clientId) => $"client-id:{clientId}";
 
-    public Task<Client?> GetByIdAsync(Guid id) =>
-        cache.GetOrCreateAsync(IdKey(id), async ct =>
-        {
-            var entity = await ReadQuery.SingleOrDefaultAsync(c => c.Id == id, ct);
-            return entity?.ToDomain();
-        }, CacheOptions).AsTask();
+    public async Task<Client?> GetByIdAsync(Guid id) =>
+        (await GetByIdsAsync([id])).SingleOrDefault();
 
     public async Task<Client?> GetByClientIdAsync(string clientId)
     {
@@ -44,14 +40,14 @@ public class ClientRepository(AuthDbContext db, HybridCache cache) : IClientRepo
         if (ids.Count == 0)
             return [];
 
-        var distinctIds = ids.Distinct().ToList();
+        var clients = await cache.GetOrLoadByIdsAsync(ids, IdKey, c => c.Id, async missing =>
+        {
+            var entities = await ReadQuery.Where(c => missing.Contains(c.Id)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
 
-        var entities = await ReadQuery
-            .Where(c => distinctIds.Contains(c.Id))
-            .OrderBy(c => c.ClientId)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
+        // Sorted in memory: some come from the cache.
+        return clients.OrderBy(c => c.ClientId).ToList();
     }
 
     public Task<PagedList<Client>> GetPagedListAsync(PagedListQuery query)

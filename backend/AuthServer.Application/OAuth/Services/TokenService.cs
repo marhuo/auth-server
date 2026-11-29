@@ -1,6 +1,7 @@
 using AuthServer.Domain.Clients;
 using AuthServer.Domain.Common;
 using AuthServer.Domain.OAuth;
+using AuthServer.Domain.ResourceServers;
 using AuthServer.Domain.Roles;
 using AuthServer.Domain.Scopes;
 using AuthServer.Domain.Users;
@@ -13,6 +14,7 @@ public class TokenService(
     IUserRepository users,
     IRoleRepository roleRepository,
     IScopeRepository scopes,
+    IResourceServerRepository resourceServers,
     IRefreshTokenRepository refreshTokens,
     ITokenSigner signer,
     ISigningKeyManager signingKeys,
@@ -25,7 +27,7 @@ public class TokenService(
     public async Task<string> CreateAccessTokenAsync(Client client, Guid? userId, Guid? tenantId, IReadOnlyCollection<string> scopeNames)
     {
         var scopeList = scopeNames.ToList();
-        var audiences = await scopes.GetAudiencesAsync(scopeList);
+        var audiences = await GetAudiencesAsync(scopeList);
 
         var claims = new Dictionary<string, object>
         {
@@ -169,6 +171,18 @@ public class TokenService(
     // JSON Web Key Set of the signing keys (/.well-known/jwks.json).
     public async Task<object> GetJwksAsync() =>
         new { keys = await signingKeys.GetPublicJwksAsync() };
+
+    // Audiences of the resource servers the scopes belong to (the aud claim). Global scopes have none.
+    private async Task<List<string>> GetAudiencesAsync(IReadOnlyCollection<string> scopeNames)
+    {
+        var resourceServerIds = (await scopes.GetByNamesAsync(scopeNames))
+            .Where(s => s.ResourceServerId is not null)
+            .Select(s => s.ResourceServerId!.Value)
+            .ToList();
+
+        var list = await resourceServers.GetByIdsAsync(resourceServerIds);
+        return list.Select(rs => rs.Audience).ToList();
+    }
 
     // The names of the user's roles in the tenant (the role claim).
     private async Task<string[]> GetTenantRoleNamesAsync(User user, Guid tenantId)

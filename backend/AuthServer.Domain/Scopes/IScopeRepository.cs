@@ -16,11 +16,8 @@ public interface IScopeRepository
     // Scopes that are not tied to a resource server. Ordered by name.
     Task<List<Scope>> GetGlobalAsync();
 
-    // Ids of the scopes that exist; unknown names are ignored.
-    Task<List<Guid>> GetIdsByNamesAsync(IReadOnlyCollection<string> names);
-
-    // Distinct audiences of the resource servers the given scopes belong to.
-    Task<List<string>> GetAudiencesAsync(IReadOnlyCollection<string> names);
+    // Unknown names are ignored. Ordered by name.
+    Task<List<Scope>> GetByNamesAsync(IReadOnlyCollection<string> names);
 
     Task<bool> NameExistsAsync(string name, Guid? excludeId = null);
 

@@ -16,12 +16,8 @@ public class ResourceServerRepository(AuthDbContext db, HybridCache cache) : IRe
     private static string AudienceKey(string audience) => $"resource-server-audience:{audience}";
     private const string AuthServerKey = "resource-server-auth-server";
 
-    public Task<ResourceServer?> GetByIdAsync(Guid id) =>
-        cache.GetOrCreateAsync(IdKey(id), async ct =>
-        {
-            var entity = await db.ResourceServers.AsNoTracking().SingleOrDefaultAsync(rs => rs.Id == id, ct);
-            return entity?.ToDomain();
-        }, CacheOptions).AsTask();
+    public async Task<ResourceServer?> GetByIdAsync(Guid id) =>
+        (await GetByIdsAsync([id])).SingleOrDefault();
 
     public async Task<ResourceServer> GetAuthServerAsync()
     {
@@ -39,15 +35,14 @@ public class ResourceServerRepository(AuthDbContext db, HybridCache cache) : IRe
         if (ids.Count == 0)
             return [];
 
-        var distinctIds = ids.Distinct().ToList();
+        var resourceServers = await cache.GetOrLoadByIdsAsync(ids, IdKey, rs => rs.Id, async missing =>
+        {
+            var entities = await db.ResourceServers.AsNoTracking().Where(rs => missing.Contains(rs.Id)).ToListAsync();
+            return entities.Select(e => e.ToDomain()).ToList();
+        }, CacheOptions);
 
-        var entities = await db.ResourceServers
-            .AsNoTracking()
-            .Where(rs => distinctIds.Contains(rs.Id))
-            .OrderBy(rs => rs.DisplayName)
-            .ToListAsync();
-
-        return entities.Select(e => e.ToDomain()).ToList();
+        // Sorted in memory: some come from the cache.
+        return resourceServers.OrderBy(rs => rs.DisplayName).ToList();
     }
 
     public Task<PagedList<ResourceServer>> GetPagedListAsync(PagedListQuery query)
