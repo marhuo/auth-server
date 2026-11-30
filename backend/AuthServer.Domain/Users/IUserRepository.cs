@@ -10,7 +10,7 @@ public interface IUserRepository
     Task<List<User>> GetByIdsAsync(IReadOnlyCollection<Guid> ids);
 
     // Ordered by normalized email. SearchTerm matches the email.
-    Task<PagedList<User>> GetPagedListAsync(UserPagedListQuery query);
+    Task<KeysetPagedList<User>> GetPagedListAsync(UserPagedListQuery query);
 
     Task<User?> GetByExternalIdAsync(string provider, string providerUserId);
 

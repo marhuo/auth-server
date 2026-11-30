@@ -61,7 +61,7 @@ Hangfire recurring jobs are classes in `Web/Jobs/` (namespace `AuthServer.Web.Jo
 
 - Aggregates are grouped into feature folders with a plural namespace: `Client` → `AuthServer.Domain.Clients`. The folder contains the aggregates, repository interfaces (`IXxxRepository`) and query classes.
 - A small, closely related aggregate shares the folder of its main aggregate instead of getting its own. It still has its own repository and service. This is the developer's decision: when creating a new aggregate, ask which folder it belongs to.
-- When a repository lookup needs several parameters, wrap them in a `XxxQuery` class in the Domain (e.g. `ClientPagedListQuery : PagedListQuery`). Application-side counterparts are `XxxRequest`.
+- When a repository lookup needs several parameters, wrap them in a `XxxQuery` class in the Domain (e.g. `RolePagedListQuery : KeysetPagedListQuery`). Application-side counterparts are `XxxRequest`.
 - The `Entity` suffix is reserved for EF entities in Infrastructure. Never use it for domain types.
 - `AuthServer.Domain.Common` holds building blocks used by almost every aggregate and is imported via `GlobalUsings.cs`. Do not add `using AuthServer.Domain.Common;` inside the Domain project.
 
@@ -100,7 +100,7 @@ Hangfire recurring jobs are classes in `Web/Jobs/` (namespace `AuthServer.Web.Jo
 - Folders and namespaces mirror the Domain feature folders (`Clients/`), including shared folders for closely related aggregates.
 - `Xxx/Messages/`: everything that crosses the Application boundary — requests, DTOs and their enums. **All** public input and output types live under a `Messages` namespace, so that TypeGen can generate TypeScript types from them. Never put a request or DTO elsewhere.
 - `Xxx/Services/`: logic — services (command handlers) and validators.
-- `Common/Messages/`: DTOs and requests shared by all features (`PagedListDto`, `PagedListRequest`, `ErrorResponseDto`). `Common/` (outside `Messages`) is for shared services.
+- `Common/Messages/`: DTOs and requests shared by all features (`KeysetPagedListDto`, `KeysetPagedListRequest`, `ErrorResponseDto`). `Common/` (outside `Messages`) is for shared services.
 
 **Messages**
 
@@ -151,6 +151,7 @@ Hangfire recurring jobs are classes in `Web/Jobs/` (namespace `AuthServer.Web.Jo
 
 - Never filter, join or sort on a column that has no index. When a new query needs a column that has no index, add the index (in `AuthDbContext.OnModelCreating`) in the same change.
 - Tenant-scoped indexes start with `TenantId`, because every query is filtered by tenant.
+- Lists are keyset paged (`ToKeysetPagedListAsync`): `WHERE key > After ORDER BY key`, no offset and no total count. The key is a unique, indexed column (tenants: `Slug`, because the name is not unique).
 - Substring search (`ILIKE '%term%'`) needs a trigram GIN index: `.HasMethod("gin").HasOperators("gin_trgm_ops")`. The `pg_trgm` extension is enabled.
 
 **Caching**

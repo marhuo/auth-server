@@ -1,7 +1,7 @@
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
 import type {
-	PagedListDto,
-	PagedListRequest,
+	KeysetPagedListDto,
+	KeysetPagedListRequest,
 	TenantCreateRequest,
 	TenantDomainCreateRequest,
 	TenantDomainDto,
@@ -11,8 +11,8 @@ import type {
 } from './generated';
 import { httpDelete, httpGet, httpGetOrNull, httpPost, httpPut } from './httpClient';
 
-export const getTenantPagedList = (params: PagedListRequest) =>
-	httpGet<PagedListDto<TenantDto>>('/tenant', params);
+export const getTenantPagedList = (params: KeysetPagedListRequest) =>
+	httpGet<KeysetPagedListDto<TenantDto>>('/tenant', params);
 
 export const getTenantById = (id: string) => httpGetOrNull<TenantDto>(`/tenant/${id}`);
 

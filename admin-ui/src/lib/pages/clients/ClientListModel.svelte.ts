@@ -1,5 +1,5 @@
 import { getClientPagedList } from '#lib/api/clientApi.ts';
-import type { PagedListDto } from '#lib/api/generated/index.ts';
+import type { KeysetPagedListDto } from '#lib/api/generated/index.ts';
 import { getResourceServerMapByIds } from '#lib/api/resourceServerApi.ts';
 import { getTenantMapByIds } from '#lib/api/tenantApi.ts';
 import { clientTypeLabel } from '#lib/models/clientTypes.ts';
@@ -20,9 +20,9 @@ export interface ClientListItem {
 }
 
 export class ClientListModel extends PagedListBase<ClientListItem> {
-	protected async fetch(): Promise<PagedListDto<ClientListItem>> {
+	protected async fetch(): Promise<KeysetPagedListDto<ClientListItem>> {
 		const page = await getClientPagedList({
-			pageNumber: this.pageNumber,
+			after: this.currentPageCursor,
 			pageSize: this.pageSize,
 			searchTerm: this.searchTerm || null
 		});

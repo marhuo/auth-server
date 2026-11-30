@@ -49,7 +49,7 @@
 
 	async function searchServers(text: string): Promise<SelectOption[]> {
 		const result = await getResourceServerPagedList({
-			pageNumber: 1,
+			after: null,
 			pageSize: 10,
 			searchTerm: text || null
 		});

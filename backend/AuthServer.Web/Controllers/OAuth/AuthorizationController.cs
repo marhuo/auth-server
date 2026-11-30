@@ -70,6 +70,7 @@ public class AuthorizeController(
             return RedirectError(redirectUri, state, "invalid_scope", "One or more scopes are not allowed for this client.");
         }
 
+        // Is the user already signed in to the auth server (the sign-in cookie)?
         var authentication = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         if (!authentication.Succeeded)
         {

@@ -31,12 +31,12 @@
 
 	function onRoleCreated() {
 		createRoleDialogOpen = false;
-		roles.setPageNumber(1);
+		roles.first();
 	}
 
 	function onScopeCreated() {
 		createScopeDialogOpen = false;
-		scopes.setPageNumber(1);
+		scopes.first();
 	}
 
 	const menuItems: MenuItem[] = [

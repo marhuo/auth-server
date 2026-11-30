@@ -1,7 +1,7 @@
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
 import type {
 	ClientDtoTypes,
-	PagedListDto,
+	KeysetPagedListDto,
 	ScopeCreateRequest,
 	ScopeDto,
 	ScopePagedListRequest,
@@ -10,7 +10,7 @@ import type {
 import { httpDelete, httpGet, httpGetOrNull, httpPost, httpPut } from './httpClient';
 
 export const getScopePagedList = (params: ScopePagedListRequest) =>
-	httpGet<PagedListDto<ScopeDto>>('/scope', params);
+	httpGet<KeysetPagedListDto<ScopeDto>>('/scope', params);
 
 export const getScopeById = (id: string) => httpGetOrNull<ScopeDto>(`/scope/${id}`);
 

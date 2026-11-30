@@ -1,37 +1,23 @@
-import type { PagedListDto, PagedListRequest } from '#lib/api/generated/index.js';
+import type { KeysetPagedListDto, KeysetPagedListRequest } from '#lib/api/generated/index.js';
 
 export interface Pageable {
+	// 1 on the first page; counted here, the backend has no page numbers.
 	readonly pageNumber: number;
-	readonly pageSize: number;
-	readonly totalCount: number;
-	readonly totalPages: number;
 	readonly hasPrevious: boolean;
 	readonly hasNext: boolean;
 	get loading(): boolean;
-	setPageNumber(pageNumber: number): void;
+	next(): void;
+	previous(): void;
 	setPageSize(pageSize: number): void;
 	setSearchTerm(term: string): void;
 }
 
+// Keyset paging: a page is fetched with "after" = the previous page's nextCursor. The cursors of the
+// pages before the current one are kept, so that "previous" can go back.
 export abstract class PagedListBase<TItem> implements Pageable {
 	private _items = $state<TItem[]>([]);
 	get items() {
 		return this._items;
-	}
-
-	private _pageNumber = $state(1);
-	get pageNumber() {
-		return this._pageNumber;
-	}
-
-	private _totalPages = $state(0);
-	get totalPages() {
-		return this._totalPages;
-	}
-
-	private _totalCount = $state(0);
-	get totalCount() {
-		return this._totalCount;
 	}
 
 	private _pageSize = $state(20);
@@ -59,6 +45,18 @@ export abstract class PagedListBase<TItem> implements Pageable {
 		return this._searchTerm;
 	}
 
+	private _currentPageCursor: string | null = null;
+	protected get currentPageCursor() {
+		return this._currentPageCursor;
+	}
+
+	private _previousPageCursors = $state<(string | null)[]>([]);
+	get pageNumber() {
+		return this._previousPageCursors.length + 1;
+	}
+
+	private _nextCursor: string | null = null;
+
 	constructor(pageSize?: number) {
 		if (pageSize) this._pageSize = pageSize;
 	}
@@ -70,51 +68,68 @@ export abstract class PagedListBase<TItem> implements Pageable {
 		const requestId = ++this._requestId;
 		this._loading = true;
 		try {
-			const pagedListDto = await this.fetch();
+			const page = await this.fetch();
 			if (requestId !== this._requestId) return;
-			this._items = pagedListDto.items;
-			this._pageNumber = pagedListDto.pageNumber;
-			this._pageSize = pagedListDto.pageSize;
-			this._totalCount = pagedListDto.totalCount;
-			this._totalPages = pagedListDto.totalPages;
-			this._hasPrevious = pagedListDto.hasPrevious;
-			this._hasNext = pagedListDto.hasNext;
+			this._items = page.items;
+			this._nextCursor = page.nextCursor;
+			this._hasPrevious = page.hasPrevious;
+			this._hasNext = page.hasNext;
 		} finally {
 			if (requestId === this._requestId) this._loading = false;
 		}
 	};
 
-	protected abstract fetch(): Promise<PagedListDto<TItem>>;
+	protected abstract fetch(): Promise<KeysetPagedListDto<TItem>>;
 
-	setPageNumber = (pageNumber: number) => {
-		this._pageNumber = pageNumber;
+	next = () => {
+		if (this._nextCursor === null) return;
+		this._previousPageCursors = [...this._previousPageCursors, this._currentPageCursor];
+		this._currentPageCursor = this._nextCursor;
+		this.load();
+	};
+
+	previous = () => {
+		if (this._previousPageCursors.length === 0) return;
+		this._currentPageCursor = this._previousPageCursors[this._previousPageCursors.length - 1];
+		this._previousPageCursors = this._previousPageCursors.slice(0, -1);
+		this.load();
+	};
+
+	// Back to the first page, e.g. after an item was added.
+	first = () => {
+		this.resetToFirstPage();
 		this.load();
 	};
 
 	setPageSize = (pageSize: number) => {
 		this._pageSize = pageSize;
-		this.load();
+		this.first();
 	};
 
 	setSearchTerm = (term: string) => {
 		this._searchTerm = term;
-		this._pageNumber = 1;
+		this.resetToFirstPage();
 		clearTimeout(this._searchTimer);
 		this._searchTimer = setTimeout(() => this.load(), 300);
 	};
+
+	private resetToFirstPage() {
+		this._currentPageCursor = null;
+		this._previousPageCursors = [];
+	}
 }
 
-type ExtraFields<TRequest> = Omit<TRequest, keyof PagedListRequest>;
+type ExtraFields<TRequest> = Omit<TRequest, keyof KeysetPagedListRequest>;
 
 export class PagedList<
 	TItem,
-	TRequest extends PagedListRequest = PagedListRequest
+	TRequest extends KeysetPagedListRequest = KeysetPagedListRequest
 > extends PagedListBase<TItem> {
-	private readonly _fetch: (request: TRequest) => Promise<PagedListDto<TItem>>;
+	private readonly _fetch: (request: TRequest) => Promise<KeysetPagedListDto<TItem>>;
 	private readonly _initialValues: ExtraFields<TRequest>;
 
 	constructor(
-		fetch: (request: TRequest) => Promise<PagedListDto<TItem>>,
+		fetch: (request: TRequest) => Promise<KeysetPagedListDto<TItem>>,
 		initialValues: ExtraFields<TRequest> = {} as ExtraFields<TRequest>,
 		pageSize?: number
 	) {
@@ -123,15 +138,17 @@ export class PagedList<
 		this._initialValues = initialValues;
 	}
 
-	protected fetch(): Promise<PagedListDto<TItem>> {
+	protected fetch(): Promise<KeysetPagedListDto<TItem>> {
 		return this._fetch({
 			...this._initialValues,
-			pageNumber: this.pageNumber,
+			after: this.currentPageCursor,
 			pageSize: this.pageSize,
 			searchTerm: this.searchTerm || null
 		} as TRequest);
 	}
 }
+
+// Pages an already loaded array in the browser. The cursor is the index where the page starts.
 export class InMemoryPagedList<TItem> extends PagedListBase<TItem> {
 	private _all: TItem[];
 	private readonly _matches: (item: TItem, term: string) => boolean;
@@ -144,26 +161,21 @@ export class InMemoryPagedList<TItem> extends PagedListBase<TItem> {
 
 	setAll = (all: TItem[]) => {
 		this._all = all;
-		this.load();
+		this.first();
 	};
 
-	protected fetch(): Promise<PagedListDto<TItem>> {
+	protected fetch(): Promise<KeysetPagedListDto<TItem>> {
 		const term = this.searchTerm.trim().toLowerCase();
 		const filtered = term ? this._all.filter((item) => this._matches(item, term)) : this._all;
 
-		const totalCount = filtered.length;
-		const totalPages = Math.max(1, Math.ceil(totalCount / this.pageSize));
-		const pageNumber = Math.min(this.pageNumber, totalPages);
-		const start = (pageNumber - 1) * this.pageSize;
+		const start = this.currentPageCursor === null ? 0 : Number(this.currentPageCursor);
+		const end = start + this.pageSize;
 
 		return Promise.resolve({
-			items: filtered.slice(start, start + this.pageSize),
-			pageNumber,
-			pageSize: this.pageSize,
-			totalCount,
-			totalPages,
-			hasPrevious: pageNumber > 1,
-			hasNext: pageNumber < totalPages
+			items: filtered.slice(start, end),
+			nextCursor: end < filtered.length ? String(end) : null,
+			hasNext: end < filtered.length,
+			hasPrevious: start > 0
 		});
 	}
 }

@@ -1,5 +1,5 @@
 // src/lib/api/roleApi.ts
-import type { PagedListDto } from '#lib/api/generated/pagedListDto.ts';
+import type { KeysetPagedListDto } from '#lib/api/generated/keysetPagedListDto.ts';
 import type { RoleCreateRequest } from '#lib/api/generated/roleCreateRequest.ts';
 import type { RoleDto } from '#lib/api/generated/roleDto.ts';
 import type { RolePagedListRequest } from '#lib/api/generated/rolePagedListRequest.ts';
@@ -8,7 +8,7 @@ import { httpDelete, httpGet, httpGetOrNull, httpPost, httpPut } from '#lib/api/
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
 
 export const getRolePagedList = (params: RolePagedListRequest) =>
-	httpGet<PagedListDto<RoleDto>>('/role', params);
+	httpGet<KeysetPagedListDto<RoleDto>>('/role', params);
 
 export const getRoleById = (id: string) => httpGetOrNull<RoleDto>(`/role/${id}`);
 

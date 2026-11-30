@@ -21,11 +21,11 @@ public class ScopeService(IScopeRepository scopes, ScopeValidator validator, Tim
         return list.Select(ScopeDto.ToDto).ToList();
     }
 
-    public async Task<PagedListDto<ScopeDto>> GetPagedListAsync(ScopePagedListRequest request)
+    public async Task<KeysetPagedListDto<ScopeDto>> GetPagedListAsync(ScopePagedListRequest request)
     {
         var pagedList = await scopes.GetPagedListAsync(new ScopePagedListQuery
         {
-            PageNumber = request.PageNumber,
+            After = request.After,
             PageSize = request.PageSize,
             SearchTerm = request.SearchTerm,
             ResourceServerId = request.ResourceServerId

@@ -57,7 +57,7 @@ public class UserRepository(AuthDbContext db, HybridCache cache) : IUserReposito
         return users.OrderBy(u => u.NormalizedEmail).ToList();
     }
 
-    public Task<PagedList<User>> GetPagedListAsync(UserPagedListQuery query)
+    public Task<KeysetPagedList<User>> GetPagedListAsync(UserPagedListQuery query)
     {
         var users = ReadQuery;
 
@@ -81,7 +81,7 @@ public class UserRepository(AuthDbContext db, HybridCache cache) : IUserReposito
             users = users.Where(u => u.UserRoles.Any(ur => ur.TenantId == tenantId));
         }
 
-        return users.OrderBy(u => u.NormalizedEmail).ToPagedListAsync(query, e => e.ToDomain());
+        return users.ToKeysetPagedListAsync(query, u => u.NormalizedEmail, e => e.ToDomain());
     }
 
     public Task<bool> IsRoleAssignedToAnyAsync(Guid roleId) =>

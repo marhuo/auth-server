@@ -11,7 +11,7 @@ public interface IResourceServerRepository
     Task<List<ResourceServer>> GetByIdsAsync(IReadOnlyCollection<Guid> ids);
 
     // Ordered by audience. SearchTerm matches the audience.
-    Task<PagedList<ResourceServer>> GetPagedListAsync(PagedListQuery query);
+    Task<KeysetPagedList<ResourceServer>> GetPagedListAsync(KeysetPagedListQuery query);
 
     Task<ResourceServer?> GetByAudienceAsync(string audience);
 

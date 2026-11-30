@@ -9,7 +9,7 @@ namespace AuthServer.Web.Controllers.Admin;
 public class UserController(UserService service) : AdminControllerBase
 {
     [HttpGet]
-    public Task<PagedListDto<UserDto>> GetPagedList([FromQuery] UserPagedListRequest request) =>
+    public Task<KeysetPagedListDto<UserDto>> GetPagedList([FromQuery] UserPagedListRequest request) =>
         service.GetPagedListAsync(request);
 
     [HttpGet("{id:guid}")]

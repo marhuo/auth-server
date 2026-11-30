@@ -34,11 +34,11 @@ public class RoleService(IRoleRepository roles, RoleValidator validator, TimePro
             p => found.TryGetValue(p.Value, out var id) ? id : (Guid?)null);
     }
 
-    public async Task<PagedListDto<RoleDto>> GetPagedListAsync(RolePagedListRequest request)
+    public async Task<KeysetPagedListDto<RoleDto>> GetPagedListAsync(RolePagedListRequest request)
     {
         var pagedList = await roles.GetPagedListAsync(new RolePagedListQuery
         {
-            PageNumber = request.PageNumber,
+            After = request.After,
             PageSize = request.PageSize,
             SearchTerm = request.SearchTerm,
             ResourceServerId = request.ResourceServerId

@@ -33,7 +33,7 @@ public class ScopeRepository(AuthDbContext db, HybridCache cache) : IScopeReposi
         return scopes.OrderBy(s => s.Name).ToList();
     }
 
-    public Task<PagedList<Scope>> GetPagedListAsync(ScopePagedListQuery query)
+    public Task<KeysetPagedList<Scope>> GetPagedListAsync(ScopePagedListQuery query)
     {
         var scopes = db.Scopes.AsNoTracking();
 
@@ -48,7 +48,7 @@ public class ScopeRepository(AuthDbContext db, HybridCache cache) : IScopeReposi
         if (query.ResourceServerId is { } resourceServerId)
             scopes = scopes.Where(s => s.ResourceServerId == resourceServerId);
 
-        return scopes.OrderBy(s => s.Name).ToPagedListAsync(query, e => e.ToDomain());
+        return scopes.ToKeysetPagedListAsync(query, s => s.Name, e => e.ToDomain());
     }
 
     public async Task<List<Scope>> GetByResourceServerIdAsync(Guid resourceServerId)

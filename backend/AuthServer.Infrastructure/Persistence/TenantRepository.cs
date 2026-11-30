@@ -31,7 +31,7 @@ public class TenantRepository(AuthDbContext db, HybridCache cache) : ITenantRepo
         return tenants.OrderBy(t => t.NormalizedName).ToList();
     }
 
-    public Task<PagedList<Tenant>> GetPagedListAsync(PagedListQuery query)
+    public Task<KeysetPagedList<Tenant>> GetPagedListAsync(KeysetPagedListQuery query)
     {
         var tenants = db.Tenants.AsNoTracking();
 
@@ -41,7 +41,7 @@ public class TenantRepository(AuthDbContext db, HybridCache cache) : ITenantRepo
             tenants = tenants.Where(t => EF.Functions.Like(t.NormalizedName, pattern));
         }
 
-        return tenants.OrderBy(t => t.NormalizedName).ToPagedListAsync(query, e => e.ToDomain());
+        return tenants.ToKeysetPagedListAsync(query, t => t.Slug, e => e.ToDomain());
     }
 
     public Task<bool> SlugExistsAsync(string slug, Guid? excludeId = null) =>

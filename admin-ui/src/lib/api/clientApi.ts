@@ -9,13 +9,13 @@ import type { ClientRemovePostLogoutRedirectUriRequest } from '#lib/api/generate
 import type { ClientRemoveRedirectUriRequest } from '#lib/api/generated/clientRemoveRedirectUriRequest.ts';
 import type { ClientRemoveScopeRequest } from '#lib/api/generated/clientRemoveScopeRequest.ts';
 import type { ClientUpdateRequest } from '#lib/api/generated/clientUpdateRequest.ts';
-import type { PagedListDto } from '#lib/api/generated/pagedListDto.ts';
-import type { PagedListRequest } from '#lib/api/generated/pagedListRequest.ts';
+import type { KeysetPagedListDto } from '#lib/api/generated/keysetPagedListDto.ts';
+import type { KeysetPagedListRequest } from '#lib/api/generated/keysetPagedListRequest.ts';
 import { httpDelete, httpGet, httpGetOrNull, httpPost, httpPut } from '#lib/api/httpClient.ts';
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
 
-export const getClientPagedList = (params: PagedListRequest) =>
-	httpGet<PagedListDto<ClientDto>>('/client', params);
+export const getClientPagedList = (params: KeysetPagedListRequest) =>
+	httpGet<KeysetPagedListDto<ClientDto>>('/client', params);
 
 export const getClientById = (id: string) => httpGetOrNull<ClientDto>(`/client/${id}`);
 

@@ -26,11 +26,11 @@ public class ResourceServerService(
         return list.Select(ResourceServerDto.ToDto).ToList();
     }
 
-    public async Task<PagedListDto<ResourceServerDto>> GetPagedListAsync(PagedListRequest request)
+    public async Task<KeysetPagedListDto<ResourceServerDto>> GetPagedListAsync(KeysetPagedListRequest request)
     {
-        var pagedList = await resourceServers.GetPagedListAsync(new PagedListQuery
+        var pagedList = await resourceServers.GetPagedListAsync(new KeysetPagedListQuery
         {
-            PageNumber = request.PageNumber,
+            After = request.After,
             PageSize = request.PageSize,
             SearchTerm = request.SearchTerm
         });

@@ -13,7 +13,7 @@ public interface IClientRepository
     Task<List<Client>> GetByIdsAsync(IReadOnlyCollection<Guid> ids);
 
     // Ordered by client id. SearchTerm matches the client id and the display name.
-    Task<PagedList<Client>> GetPagedListAsync(PagedListQuery query);
+    Task<KeysetPagedList<Client>> GetPagedListAsync(KeysetPagedListQuery query);
 
 
     Task<bool> ClientIdExistsAsync(string clientId, Guid? excludeId = null);

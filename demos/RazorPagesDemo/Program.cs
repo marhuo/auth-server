@@ -49,8 +49,8 @@ builder.Services.AddAuthentication(options =>
         options.ClientId = authServer["WebClientId"];
         options.ClientSecret = authServer["WebClientSecret"];
         options.CallbackPath = "/signin-oidc"; // The auth server returns here after sign-in. Registered as the client's redirect URI.
-        options.ResponseType = "code";
-        options.UsePkce = true;
+        options.ResponseType = "code"; // Use authorization code flow
+        options.UsePkce = true; // Use pkce
         options.Scope.Clear();
         options.Scope.Add("openid");
         options.Scope.Add("profile");

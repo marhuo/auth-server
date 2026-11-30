@@ -3,8 +3,8 @@
  * Any changes made to this file can be lost when this file is regenerated.
  */
 
-import type { PagedListRequest } from "./pagedListRequest";
+import type { KeysetPagedListRequest } from "./keysetPagedListRequest";
 
-export interface RolePagedListRequest extends PagedListRequest {
+export interface RolePagedListRequest extends KeysetPagedListRequest {
     resourceServerId: string | null;
 }

@@ -3,8 +3,8 @@
  * Any changes made to this file can be lost when this file is regenerated.
  */
 
-export interface PagedListRequest {
-    pageNumber: number;
+export interface KeysetPagedListRequest {
+    after: string | null;
     pageSize: number;
     searchTerm: string | null;
 }

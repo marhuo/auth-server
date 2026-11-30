@@ -45,7 +45,7 @@ public class ResourceServerRepository(AuthDbContext db, HybridCache cache) : IRe
         return resourceServers.OrderBy(rs => rs.DisplayName).ToList();
     }
 
-    public Task<PagedList<ResourceServer>> GetPagedListAsync(PagedListQuery query)
+    public Task<KeysetPagedList<ResourceServer>> GetPagedListAsync(KeysetPagedListQuery query)
     {
         var resourceServers = db.ResourceServers.AsNoTracking();
 
@@ -55,7 +55,7 @@ public class ResourceServerRepository(AuthDbContext db, HybridCache cache) : IRe
             resourceServers = resourceServers.Where(rs => EF.Functions.ILike(rs.Audience, pattern));
         }
 
-        return resourceServers.OrderBy(rs => rs.Audience).ToPagedListAsync(query, e => e.ToDomain());
+        return resourceServers.ToKeysetPagedListAsync(query, rs => rs.Audience, e => e.ToDomain());
     }
 
     public async Task<ResourceServer?> GetByAudienceAsync(string audience) =>

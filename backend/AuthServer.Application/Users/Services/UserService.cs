@@ -33,11 +33,11 @@ public class UserService(
         return list.Select(UserDto.ToDto).ToList();
     }
 
-    public async Task<PagedListDto<UserDto>> GetPagedListAsync(UserPagedListRequest request)
+    public async Task<KeysetPagedListDto<UserDto>> GetPagedListAsync(UserPagedListRequest request)
     {
         var pagedList = await users.GetPagedListAsync(new UserPagedListQuery
         {
-            PageNumber = request.PageNumber,
+            After = request.After,
             PageSize = request.PageSize,
             SearchTerm = request.SearchTerm,
             TenantId = request.TenantId

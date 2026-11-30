@@ -1,7 +1,7 @@
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
 import type {
 	AddUserRoleRequest,
-	PagedListDto,
+	KeysetPagedListDto,
 	RemoveUserRoleRequest,
 	UserDto,
 	UserInviteRequest,
@@ -11,7 +11,7 @@ import type {
 import { httpGet, httpGetOrNull, httpPost, httpPut } from '#lib/api/httpClient.ts';
 
 export const getUserPagedList = (params: UserPagedListRequest) =>
-	httpGet<PagedListDto<UserDto>>('/user', params);
+	httpGet<KeysetPagedListDto<UserDto>>('/user', params);
 
 export const getUserById = (id: string) => httpGetOrNull<UserDto>(`/user/${id}`);
 

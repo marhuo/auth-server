@@ -12,7 +12,7 @@ namespace AuthServer.Web.Controllers.Admin;
 public class ScopeController(ScopeService service) : AdminControllerBase
 {
     [HttpGet]
-    public Task<PagedListDto<ScopeDto>> GetPagedList([FromQuery] ScopePagedListRequest request) =>
+    public Task<KeysetPagedListDto<ScopeDto>> GetPagedList([FromQuery] ScopePagedListRequest request) =>
         service.GetPagedListAsync(request);
 
     [HttpGet("{id:guid}")]

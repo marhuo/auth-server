@@ -7,8 +7,8 @@ public interface ITenantRepository
     // Ordered by normalized name.
     Task<List<Tenant>> GetByIdsAsync(IReadOnlyCollection<Guid> ids);
 
-    // Ordered by normalized name. SearchTerm matches the name (case-insensitive).
-    Task<PagedList<Tenant>> GetPagedListAsync(PagedListQuery query);
+    // Ordered by slug (unique, follows the name). SearchTerm matches the name (case-insensitive).
+    Task<KeysetPagedList<Tenant>> GetPagedListAsync(KeysetPagedListQuery query);
 
     Task<bool> SlugExistsAsync(string slug, Guid? excludeId = null);
 

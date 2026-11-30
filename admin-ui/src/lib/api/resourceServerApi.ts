@@ -1,16 +1,16 @@
 // src/lib/api/resourceServerApi.ts
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
 import type {
-	PagedListDto,
-	PagedListRequest,
+	KeysetPagedListDto,
+	KeysetPagedListRequest,
 	ResourceServerCreateRequest,
 	ResourceServerDto,
 	ResourceServerUpdateRequest
 } from './generated';
 import { httpDelete, httpGet, httpGetOrNull, httpPost, httpPut } from './httpClient';
 
-export const getResourceServerPagedList = (params: PagedListRequest) =>
-	httpGet<PagedListDto<ResourceServerDto>>('/resource-server', params);
+export const getResourceServerPagedList = (params: KeysetPagedListRequest) =>
+	httpGet<KeysetPagedListDto<ResourceServerDto>>('/resource-server', params);
 
 export const getResourceServersByIds = (ids: string[]) =>
 	ids.length === 0

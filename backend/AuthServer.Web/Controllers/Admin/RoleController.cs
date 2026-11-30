@@ -10,7 +10,7 @@ namespace AuthServer.Web.Controllers.Admin;
 public class RoleController(RoleService service) : AdminControllerBase
 {
     [HttpGet]
-    public Task<PagedListDto<RoleDto>> GetPagedList([FromQuery] RolePagedListRequest request) =>
+    public Task<KeysetPagedListDto<RoleDto>> GetPagedList([FromQuery] RolePagedListRequest request) =>
         service.GetPagedListAsync(request);
 
     [HttpGet("{id:guid}")]

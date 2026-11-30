@@ -33,7 +33,7 @@ public class RoleRepository(AuthDbContext db, HybridCache cache) : IRoleReposito
         return roles.OrderBy(r => r.Name).ToList();
     }
 
-    public Task<PagedList<Role>> GetPagedListAsync(RolePagedListQuery query)
+    public Task<KeysetPagedList<Role>> GetPagedListAsync(RolePagedListQuery query)
     {
         var roles = db.Roles.AsNoTracking();
 
@@ -48,7 +48,7 @@ public class RoleRepository(AuthDbContext db, HybridCache cache) : IRoleReposito
         if (query.ResourceServerId is { } resourceServerId)
             roles = roles.Where(r => r.ResourceServerId == resourceServerId);
 
-        return roles.OrderBy(r => r.Name).ToPagedListAsync(query, e => e.ToDomain());
+        return roles.ToKeysetPagedListAsync(query, r => r.Name, e => e.ToDomain());
     }
 
     public async Task<Dictionary<string, Guid>> GetTenantRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names)

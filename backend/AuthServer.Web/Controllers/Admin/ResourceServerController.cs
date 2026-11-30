@@ -9,7 +9,7 @@ namespace AuthServer.Web.Controllers.Admin;
 public class ResourceServerController(ResourceServerService service) : AdminControllerBase
 {
     [HttpGet]
-    public Task<PagedListDto<ResourceServerDto>> GetPagedList([FromQuery] PagedListRequest request) =>
+    public Task<KeysetPagedListDto<ResourceServerDto>> GetPagedList([FromQuery] KeysetPagedListRequest request) =>
         service.GetPagedListAsync(request);
 
     [HttpPost("by-ids")]

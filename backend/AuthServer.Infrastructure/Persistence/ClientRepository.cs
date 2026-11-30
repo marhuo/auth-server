@@ -50,7 +50,7 @@ public class ClientRepository(AuthDbContext db, HybridCache cache) : IClientRepo
         return clients.OrderBy(c => c.ClientId).ToList();
     }
 
-    public Task<PagedList<Client>> GetPagedListAsync(PagedListQuery query)
+    public Task<KeysetPagedList<Client>> GetPagedListAsync(KeysetPagedListQuery query)
     {
         var clients = ReadQuery;
 
@@ -62,7 +62,7 @@ public class ClientRepository(AuthDbContext db, HybridCache cache) : IClientRepo
                 EF.Functions.ILike(c.DisplayName, pattern));
         }
 
-        return clients.OrderBy(c => c.ClientId).ToPagedListAsync(query, e => e.ToDomain());
+        return clients.ToKeysetPagedListAsync(query, c => c.ClientId, e => e.ToDomain());
     }
 
     public Task<bool> ClientIdExistsAsync(string clientId, Guid? excludeId = null) =>

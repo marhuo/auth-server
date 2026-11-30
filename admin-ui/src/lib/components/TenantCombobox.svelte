@@ -48,7 +48,7 @@
 
 	async function searchTenants(text: string): Promise<SelectOption[]> {
 		const result = await getTenantPagedList({
-			pageNumber: 1,
+			after: null,
 			pageSize: 10,
 			searchTerm: text || null
 		});

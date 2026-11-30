@@ -8,7 +8,7 @@ public interface IScopeRepository
     Task<List<Scope>> GetByIdsAsync(IReadOnlyCollection<Guid> ids);
 
     // Ordered by name. SearchTerm matches the name and the display name.
-    Task<PagedList<Scope>> GetPagedListAsync(ScopePagedListQuery query);
+    Task<KeysetPagedList<Scope>> GetPagedListAsync(ScopePagedListQuery query);
 
     // Ordered by name.
     Task<List<Scope>> GetByResourceServerIdAsync(Guid resourceServerId);

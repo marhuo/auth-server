@@ -32,7 +32,7 @@ public class TenantController(TenantService service, TenantDomainService domainS
     }
 
     [HttpGet]
-    public Task<PagedListDto<TenantDto>> GetPagedList([FromQuery] PagedListRequest request) =>
+    public Task<KeysetPagedListDto<TenantDto>> GetPagedList([FromQuery] KeysetPagedListRequest request) =>
         service.GetPagedListAsync(request);
 
     [HttpGet("{id:guid}")]

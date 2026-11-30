@@ -35,7 +35,7 @@ export class UserListModel extends PagedListBase<UserListItem> {
 
 	protected async fetch() {
 		const page = await getUserPagedList({
-			pageNumber: this.pageNumber,
+			after: this.currentPageCursor,
 			pageSize: this.pageSize,
 			searchTerm: this.searchTerm || null,
 			tenantId: this.tenantId

@@ -25,11 +25,11 @@ public class ClientService(IClientRepository clients, ClientValidator validator,
         return list.Select(ClientDto.ToDto).ToList();
     }
 
-    public async Task<PagedListDto<ClientDto>> GetPagedListAsync(PagedListRequest request)
+    public async Task<KeysetPagedListDto<ClientDto>> GetPagedListAsync(KeysetPagedListRequest request)
     {
-        var pagedList = await clients.GetPagedListAsync(new PagedListQuery
+        var pagedList = await clients.GetPagedListAsync(new KeysetPagedListQuery
         {
-            PageNumber = request.PageNumber,
+            After = request.After,
             PageSize = request.PageSize,
             SearchTerm = request.SearchTerm
         });
