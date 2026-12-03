@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 using AuthServer.Domain.Clients;
 using AuthServer.Application.OAuth.Services;
 using AuthServer.Application.Scopes.Services;
-using AuthServer.Application.Tenants.Services;
+using AuthServer.Application.Organizations.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AuthServer.Web.Controllers;
 
 public class TokenController(
     ClientAuthenticationService clientService,
-    TenantService tenantService,
+    OrganizationService organizationService,
     ScopeService scopeService,
     UserAuthenticationService userService,
     TokenService tokenService,
@@ -75,11 +75,11 @@ public class TokenController(
         }
 
         var userId = authorizationCodeInfo.UserId;
-        var tenantId = authorizationCodeInfo.TenantId;
+        var organizationId = authorizationCodeInfo.OrganizationId;
         var scopes = authorizationCodeInfo.Scopes;
         var nonce = authorizationCodeInfo.Nonce;
 
-        if (!await IsAllowedToSignInAsync(client, userId, tenantId))
+        if (!await IsAllowedToSignInAsync(client, userId, organizationId))
         {
             return OAuthError("invalid_grant", "The user is no longer allowed to sign in.");
         }
@@ -88,7 +88,7 @@ public class TokenController(
             ? scopes
             : null;
 
-        return await IssueUserTokensAsync(client, userId, tenantId, scopes, nonce, refreshScopes, null);
+        return await IssueUserTokensAsync(client, userId, organizationId, scopes, nonce, refreshScopes, null);
     }
 
     private async Task<IActionResult> ExchangeRefreshTokenToTokensAsync(Client client, IFormCollection form)
@@ -101,25 +101,25 @@ public class TokenController(
 
         var requested = SplitScopes(form["scope"].ToString());
 
-        // Optional tenant: switches the tokens to another organization of the user, without the browser
+        // Optional organization: switches the tokens to another organization of the user, without the browser
         // visiting the auth server.
-        Guid? switchToTenantId = null;
-        var tenantValue = form["tenant"].ToString();
-        if (tenantValue != "")
+        Guid? switchToOrganizationId = null;
+        var organizationValue = form["organization"].ToString();
+        if (organizationValue != "")
         {
-            if (!Guid.TryParse(tenantValue, out var chosenTenantId))
+            if (!Guid.TryParse(organizationValue, out var chosenOrganizationId))
             {
-                return OAuthError("invalid_request", "tenant is not valid.");
+                return OAuthError("invalid_request", "organization is not valid.");
             }
 
             // Checked before the exchange, so that a refused switch leaves the refresh token usable.
             var current = await tokenService.FindRefreshTokenAsync(token, client.Id);
-            if (current is not null && !await IsAllowedToSignInAsync(client, current.UserId, chosenTenantId))
+            if (current is not null && !await IsAllowedToSignInAsync(client, current.UserId, chosenOrganizationId))
             {
-                return OAuthError("invalid_grant", "The user has no access to the tenant.");
+                return OAuthError("invalid_grant", "The user has no access to the organization.");
             }
 
-            switchToTenantId = chosenTenantId;
+            switchToOrganizationId = chosenOrganizationId;
         }
 
         var renewedRefreshToken = await tokenService.RenewRefreshTokenAsync(token, client.Id, requested);
@@ -128,11 +128,11 @@ public class TokenController(
             return OAuthError("invalid_grant", "The refresh token is invalid.");
         }
 
-        var tenantId = switchToTenantId ?? renewedRefreshToken.TenantId;
+        var organizationId = switchToOrganizationId ?? renewedRefreshToken.OrganizationId;
         var userId = renewedRefreshToken.UserId;
         var refreshTokenScopes = renewedRefreshToken.Scopes;
 
-        if (!await IsAllowedToSignInAsync(client, userId, tenantId))
+        if (!await IsAllowedToSignInAsync(client, userId, organizationId))
         {
             await tokenService.RevokeFamilyAsync(renewedRefreshToken.FamilyId);
             return OAuthError("invalid_grant", "The user is no longer allowed to sign in.");
@@ -140,7 +140,7 @@ public class TokenController(
 
         var accessTokenScopes = requested.Count > 0 ? requested : refreshTokenScopes;
 
-        return await IssueUserTokensAsync(client, userId, tenantId, accessTokenScopes, null, refreshTokenScopes, renewedRefreshToken.FamilyId);
+        return await IssueUserTokensAsync(client, userId, organizationId, accessTokenScopes, null, refreshTokenScopes, renewedRefreshToken.FamilyId);
     }
 
     private async Task<IActionResult> ExchangeClientCredentialsToAccessTokenAsync(Client client, IFormCollection form)
@@ -164,7 +164,7 @@ public class TokenController(
 
         var response = new Dictionary<string, object>
         {
-            ["access_token"] = await tokenService.CreateAccessTokenAsync(client, null, client.TenantId, scopeNames),
+            ["access_token"] = await tokenService.CreateAccessTokenAsync(client, null, client.OrganizationId, scopeNames),
             ["token_type"] = "Bearer",
             ["expires_in"] = (int)client.AccessTokenLifetime.TotalSeconds,
             ["scope"] = string.Join(' ', scopeNames)
@@ -176,7 +176,7 @@ public class TokenController(
     private async Task<IActionResult> IssueUserTokensAsync(
         Client client,
         Guid userId,
-        Guid? tenantId,
+        Guid? organizationId,
         IReadOnlyCollection<string> scopes,
         string? nonce,
         IReadOnlyCollection<string>? refreshScopes,
@@ -184,7 +184,7 @@ public class TokenController(
     {
         var response = new Dictionary<string, object>
         {
-            ["access_token"] = await tokenService.CreateAccessTokenAsync(client, userId, tenantId, scopes),
+            ["access_token"] = await tokenService.CreateAccessTokenAsync(client, userId, organizationId, scopes),
             ["token_type"] = "Bearer",
             ["expires_in"] = (int)client.AccessTokenLifetime.TotalSeconds,
             ["scope"] = string.Join(' ', scopes)
@@ -192,32 +192,32 @@ public class TokenController(
 
         if (scopes.Contains("openid"))
         {
-            response["id_token"] = await tokenService.CreateIdTokenAsync(client, userId, tenantId, scopes, nonce);
+            response["id_token"] = await tokenService.CreateIdTokenAsync(client, userId, organizationId, scopes, nonce);
         }
 
         if (refreshScopes is not null)
         {
-            response["refresh_token"] = await tokenService.CreateRefreshTokenAsync(client, userId, tenantId, refreshScopes, familyId);
+            response["refresh_token"] = await tokenService.CreateRefreshTokenAsync(client, userId, organizationId, refreshScopes, familyId);
         }
 
         return TokenResponse(response);
     }
 
-    private async Task<bool> IsAllowedToSignInAsync(Client client, Guid userId, Guid? tenantId)
+    private async Task<bool> IsAllowedToSignInAsync(Client client, Guid userId, Guid? organizationId)
     {
         var user = await userService.GetByIdAsync(userId);
         if (user is null || !user.CanSignIn)
             return false;
 
-        if (client.TenantId is not null && client.TenantId != tenantId)
+        if (client.OrganizationId is not null && client.OrganizationId != organizationId)
             return false;
 
         // Signed in without an organization (AuthorizeController): such tokens carry no roles.
-        if (tenantId is not { } tenant)
+        if (organizationId is not { } organization)
             return true;
 
-        var tenantIds = await tenantService.GetUserTenantIdsAsync(userId, client.TargetResourceServerId);
-        return tenantIds.Contains(tenant);
+        var organizationIds = await organizationService.GetUserOrganizationIdsAsync(userId, client.TargetResourceServerId);
+        return organizationIds.Contains(organization);
     }
 
     private static (string? ClientId, string? Secret) ReadClientCredentials(IHeaderDictionary headers, IFormCollection form)

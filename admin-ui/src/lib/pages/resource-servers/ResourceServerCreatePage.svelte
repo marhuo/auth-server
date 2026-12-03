@@ -54,7 +54,8 @@
 				<p class="text-sm opacity-60">
 					Resurssipalvelimelle luodaan samalla client
 					{#if model.backendClientId}<strong>{model.backendClientId}</strong>{/if}, jolla tuotteen
-					palvelin kutsuu autentikointipalvelimen API:a (tenanttien luonti, käyttäjien kutsuminen).
+					palvelin kutsuu autentikointipalvelimen API:a (organisaatioiden luonti, käyttäjien
+					kutsuminen).
 				</p>
 			</div>
 

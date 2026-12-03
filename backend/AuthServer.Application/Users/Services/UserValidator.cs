@@ -2,7 +2,7 @@ using AuthServer.Application.Users.Messages;
 using AuthServer.Domain.Common;
 using AuthServer.Domain.ResourceServers;
 using AuthServer.Domain.Roles;
-using AuthServer.Domain.Tenants;
+using AuthServer.Domain.Organizations;
 using AuthServer.Domain.Users;
 
 namespace AuthServer.Application.Users.Services;
@@ -11,7 +11,7 @@ public class UserValidator(
     IUserRepository users,
     IRoleRepository roles,
     IResourceServerRepository resourceServers,
-    ITenantRepository tenants)
+    IOrganizationRepository organizations)
 {
     public async Task ValidateInviteAsync(UserInviteRequest request)
     {
@@ -20,7 +20,7 @@ public class UserValidator(
         errors.ThrowIfAny();
 
         foreach (var role in request.UserRoles)
-            await ValidateRoleAssignmentAsync(nameof(request.UserRoles), role.RoleId, role.TenantId);
+            await ValidateRoleAssignmentAsync(nameof(request.UserRoles), role.RoleId, role.OrganizationId);
     }
 
     // Only a user who has not signed in yet is reminded.
@@ -56,12 +56,12 @@ public class UserValidator(
 
     public async Task ValidateAddRoleAsync(User user, AddUserRoleRequest request)
     {
-        if (user.HasRole(request.RoleId, request.TenantId))
+        if (user.HasRole(request.RoleId, request.OrganizationId))
             throw new ValidationException("", ErrorCode.NotAllowed,
                 "User already has this role.",
                 "Käyttäjällä on jo tämä rooli.");
 
-        await ValidateRoleAssignmentAsync(nameof(request.RoleId), request.RoleId, request.TenantId);
+        await ValidateRoleAssignmentAsync(nameof(request.RoleId), request.RoleId, request.OrganizationId);
     }
 
     // Call only when the user has the role.
@@ -77,7 +77,7 @@ public class UserValidator(
     }
 
     // Only a product's roles can be removed this way, never the auth server's.
-    public void ValidateRemoveFromTenant(ResourceServer resourceServer)
+    public void ValidateRemoveFromOrganization(ResourceServer resourceServer)
     {
         if (resourceServer.IsAuthServer)
             throw new ValidationException("ResourceServerAudience", ErrorCode.NotAllowed,
@@ -85,29 +85,29 @@ public class UserValidator(
                 "Auth serverin rooleja ei voi poistaa tällä tavalla.");
     }
 
-    // Auth server roles have no tenant; other roles need an existing tenant.
-    private async Task ValidateRoleAssignmentAsync(string key, Guid roleId, Guid? tenantId)
+    // Auth server roles have no organization; other roles need an existing organization.
+    private async Task ValidateRoleAssignmentAsync(string key, Guid roleId, Guid? organizationId)
     {
         var role = await roles.GetByIdAsync(roleId)
             ?? throw new ValidationException(Errors.NotFound(key, "Role", "Roolia"));
 
         if (await IsAuthServerAsync(role.ResourceServerId))
         {
-            if (tenantId is not null)
+            if (organizationId is not null)
                 throw new ValidationException(key, ErrorCode.NotAllowed,
-                    "An auth server role cannot belong to a tenant.",
+                    "An auth server role cannot belong to an organization.",
                     "Auth server -rooli ei voi kuulua asiakkaalle.");
 
             return;
         }
 
-        if (tenantId is not { } id)
+        if (organizationId is not { } id)
             throw new ValidationException(key, ErrorCode.NotAllowed,
-                "A tenant role needs a tenant.",
+                "An organization role needs an organization.",
                 "Asiakaskohtainen rooli vaatii asiakkaan.");
 
-        if (await tenants.GetByIdAsync(id) is null)
-            throw new ValidationException(Errors.NotFound(key, "Tenant", "Asiakasta"));
+        if (await organizations.GetByIdAsync(id) is null)
+            throw new ValidationException(Errors.NotFound(key, "Organization", "Asiakasta"));
     }
 
     private async Task<bool> IsAuthServerRoleAsync(Guid roleId)

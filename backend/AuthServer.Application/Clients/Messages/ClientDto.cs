@@ -12,8 +12,8 @@ public class ClientDto
     public required Guid TargetResourceServerId { get; init; }
     public required DateTimeOffset CreatedAt { get; init; }
 
-    // Set when the client belongs to a specific tenant.
-    public required Guid? TenantId { get; init; }
+    // Set when the client belongs to a specific organization.
+    public required Guid? OrganizationId { get; init; }
 
     public required List<string> RedirectUris { get; init; }
     public required List<string> PostLogoutRedirectUris { get; init; }
@@ -37,7 +37,7 @@ public class ClientDto
         IsActive = client.IsActive,
         TargetResourceServerId = client.TargetResourceServerId,
         CreatedAt = client.CreatedAt,
-        TenantId = client.TenantId,
+        OrganizationId = client.OrganizationId,
         RedirectUris = [.. client.RedirectUris],
         PostLogoutRedirectUris = [.. client.PostLogoutRedirectUris],
         InitiateLoginUri = client.InitiateLoginUri,

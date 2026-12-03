@@ -11,7 +11,7 @@ export interface ClientCreateRequest {
     displayName: string;
     secret: string | null;
     targetResourceServerId: string;
-    tenantId: string | null;
+    organizationId: string | null;
     redirectUris: string[];
     postLogoutRedirectUris: string[];
     scopeIds: string[];

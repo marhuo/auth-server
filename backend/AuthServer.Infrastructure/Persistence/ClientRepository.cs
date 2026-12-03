@@ -71,8 +71,8 @@ public class ClientRepository(AuthDbContext db, HybridCache cache) : IClientRepo
     public Task<bool> AnyForTargetResourceServerAsync(Guid resourceServerId) =>
         db.Clients.AnyAsync(c => c.TargetResourceServerId == resourceServerId);
 
-    public Task<bool> AnyForTenantAsync(Guid tenantId) =>
-        db.Clients.AnyAsync(c => c.TenantId == tenantId);
+    public Task<bool> AnyForOrganizationAsync(Guid organizationId) =>
+        db.Clients.AnyAsync(c => c.OrganizationId == organizationId);
 
     public async Task CreateAsync(Client client)
     {

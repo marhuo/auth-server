@@ -16,7 +16,7 @@ public class UserRepository(AuthDbContext db, HybridCache cache) : IUserReposito
     private IQueryable<UserEntity> ReadQuery =>
         db.Users.AsNoTracking().Include(u => u.UserRoles).Include(u => u.ExternalIds).AsSplitQuery();
 
-    // The user by id and by normalized email. Internal: TenantRepository removes users whose roles it
+    // The user by id and by normalized email. Internal: OrganizationRepository removes users whose roles it
     // deletes.
     internal static string IdKey(Guid id) => $"user:{id}";
     internal static string EmailKey(string normalizedEmail) => $"user-email:{normalizedEmail}";
@@ -76,9 +76,9 @@ public class UserRepository(AuthDbContext db, HybridCache cache) : IUserReposito
             users = users.Where(u => matchingIds.Contains(u.Id));
         }
 
-        if (query.TenantId is { } tenantId)
+        if (query.OrganizationId is { } organizationId)
         {
-            users = users.Where(u => u.UserRoles.Any(ur => ur.TenantId == tenantId));
+            users = users.Where(u => u.UserRoles.Any(ur => ur.OrganizationId == organizationId));
         }
 
         return users.ToKeysetPagedListAsync(query, u => u.NormalizedEmail, e => e.ToDomain());
@@ -152,7 +152,7 @@ public class UserRepository(AuthDbContext db, HybridCache cache) : IUserReposito
     private void SyncRoles(UserEntity entity, User user)
     {
         // Removed explicitly: all foreign keys use DeleteBehavior.Restrict, so EF does not delete orphans.
-        foreach (var removed in entity.UserRoles.Where(ur => !user.HasRole(ur.RoleId, ur.TenantId)).ToList())
+        foreach (var removed in entity.UserRoles.Where(ur => !user.HasRole(ur.RoleId, ur.OrganizationId)).ToList())
         {
             entity.UserRoles.Remove(removed);
             db.UserRoles.Remove(removed);
@@ -161,14 +161,14 @@ public class UserRepository(AuthDbContext db, HybridCache cache) : IUserReposito
         // Added explicitly: the key is set here (Guid.CreateVersion7), and EF treats a new entity with
         // a set generated key found only through a navigation as existing, which would turn the
         // insert into an UPDATE of a missing row (DbUpdateConcurrencyException).
-        foreach (var role in user.Roles.Where(r => !entity.UserRoles.Any(ur => ur.RoleId == r.RoleId && ur.TenantId == r.TenantId)).ToList())
+        foreach (var role in user.Roles.Where(r => !entity.UserRoles.Any(ur => ur.RoleId == r.RoleId && ur.OrganizationId == r.OrganizationId)).ToList())
         {
             var added = new UserRoleEntity
             {
                 Id = Guid.CreateVersion7(),
                 UserId = entity.Id,
                 RoleId = role.RoleId,
-                TenantId = role.TenantId,
+                OrganizationId = role.OrganizationId,
                 CreatedAt = role.CreatedAt
             };
 

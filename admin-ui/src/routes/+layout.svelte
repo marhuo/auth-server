@@ -9,7 +9,7 @@
 	let sidebarOpen = $state(false);
 
 	const navItems = [
-		{ title: 'Tenantit', href: resolve('/tenants'), icon: 'ic:outline-domain' },
+		{ title: 'Organisaatiot', href: resolve('/organizations'), icon: 'ic:outline-domain' },
 		{ title: 'Clientit', href: resolve('/clients'), icon: 'ic:outline-apps' },
 		{ title: 'Resurssipalvelimet', href: resolve('/resource-servers'), icon: 'ic:outline-dns' },
 		{ title: 'Käyttäjät', href: resolve('/users'), icon: 'ic:outline-group' },

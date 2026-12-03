@@ -143,7 +143,7 @@
 							<tr>
 								<th>Nimi</th>
 								<th>Resurssipalvelin</th>
-								<th>Tenant</th>
+								<th>Organisaatio</th>
 								<th></th>
 							</tr>
 						</thead>
@@ -168,16 +168,19 @@
 										</a>
 									</td>
 									<td>
-										{#if ur.tenantId}
-											<a href={resolve('/tenants/[id]', { id: ur.tenantId })} class="link">
-												{ur.tenantName}
+										{#if ur.organizationId}
+											<a
+												href={resolve('/organizations/[id]', { id: ur.organizationId })}
+												class="link"
+											>
+												{ur.organizationName}
 											</a>
 										{/if}
 									</td>
 									<td class="text-right">
 										<DeleteIconButton
 											dialogTitle="Poista rooli"
-											onDelete={() => model.removeRole(ur.roleId, ur.tenantId)}
+											onDelete={() => model.removeRole(ur.roleId, ur.organizationId)}
 										>
 											Oletko varma, että haluat poistaa roolin <strong>{ur.roleName}</strong>?
 										</DeleteIconButton>

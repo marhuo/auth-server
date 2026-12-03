@@ -34,8 +34,8 @@
 <div class="explain">
     <h2>Mitä tässä tapahtuu</h2>
     <ul>
-        <li>Sivu näkyy vain roolille <code>@Roles.TenantAdmin</code>. Sovellus päättää sen itse.</li>
-        <li>Sovellus kutsuu <code>POST api/user/invite</code>: tenantti on sinun tokenisi <code>tenant_id</code>, rooli <code>@Roles.User</code>.</li>
+        <li>Sivu näkyy vain roolille <code>@Roles.OrganizationAdmin</code>. Sovellus päättää sen itse.</li>
+        <li>Sovellus kutsuu <code>POST api/user/invite</code>: organisaatio on sinun tokenisi <code>org_id</code>, rooli <code>@Roles.User</code>.</li>
         <li>Kokeile: kirjaudu ulos, kirjaudu kutsuttuna. Laskutus-sivulla ei ole Osta-nappia, koska roolisi on <code>@Roles.User</code>.</li>
     </ul>
 </div>

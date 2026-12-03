@@ -66,10 +66,13 @@
 										>
 											{role.roleName}
 										</a>
-										{#if role.tenantId}
+										{#if role.organizationId}
 											<span>-</span>
-											<a href={resolve('/tenants/[id]', { id: role.tenantId })} class="link">
-												{role.tenantName}
+											<a
+												href={resolve('/organizations/[id]', { id: role.organizationId })}
+												class="link"
+											>
+												{role.organizationName}
 											</a>
 										{/if}
 									</div>

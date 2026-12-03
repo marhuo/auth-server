@@ -8,53 +8,53 @@ namespace RazorPagesDemo;
 // Calls the auth server's API with the razor-pages-demo-backend client.
 public class AuthServerApi(HttpClient http, IConfiguration configuration)
 {
-    // Creates a tenant and makes the user its admin.
-    public async Task<Guid> CreateTenantAsync(string name, string adminEmail)
+    // Creates an organization and makes the user its admin.
+    public async Task<Guid> CreateOrganizationAsync(string name, string adminEmail)
     {
-        var response = await SendAsync(HttpMethod.Post, "api/tenant", new
+        var response = await SendAsync(HttpMethod.Post, "api/organization", new
         {
             name,
             adminEmail,
-            adminRoleNames = new[] { Roles.TenantAdmin },
+            adminRoleNames = new[] { Roles.OrganizationAdmin },
             // The invitation email links to the demo.
             clientId = configuration["AuthServer:WebClientId"]
         });
 
-        var body = await response.Content.ReadFromJsonAsync<TenantCreateResponse>()
-            ?? throw new InvalidOperationException("Empty response from api/tenant.");
-        return body.TenantId;
+        var body = await response.Content.ReadFromJsonAsync<OrganizationCreateResponse>()
+            ?? throw new InvalidOperationException("Empty response from api/organization.");
+        return body.OrganizationId;
     }
 
-    public async Task InviteUserAsync(Guid tenantId, string email, string roleName)
+    public async Task InviteUserAsync(Guid organizationId, string email, string roleName)
     {
         await SendAsync(HttpMethod.Post, "api/user/invite", new
         {
             email,
-            tenantId,
+            organizationId,
             roleNames = new[] { roleName },
             clientId = configuration["AuthServer:WebClientId"]
         });
     }
 
-    public async Task<List<TenantDomain>> GetDomainsAsync(Guid tenantId)
+    public async Task<List<OrganizationDomain>> GetDomainsAsync(Guid organizationId)
     {
-        var response = await SendAsync(HttpMethod.Get, $"api/tenant/{tenantId}/domain");
-        return await response.Content.ReadFromJsonAsync<List<TenantDomain>>() ?? [];
+        var response = await SendAsync(HttpMethod.Get, $"api/organization/{organizationId}/domain");
+        return await response.Content.ReadFromJsonAsync<List<OrganizationDomain>>() ?? [];
     }
 
-    public Task AddDomainAsync(Guid tenantId, string name) =>
-        SendAsync(HttpMethod.Post, $"api/tenant/{tenantId}/domain", new { name });
+    public Task AddDomainAsync(Guid organizationId, string name) =>
+        SendAsync(HttpMethod.Post, $"api/organization/{organizationId}/domain", new { name });
 
     // Fails with the auth server's message if the TXT record is not in the domain's DNS yet.
-    public Task VerifyDomainAsync(Guid tenantId, Guid domainId) =>
-        SendAsync(HttpMethod.Post, $"api/tenant/{tenantId}/domain/{domainId}/verify");
+    public Task VerifyDomainAsync(Guid organizationId, Guid domainId) =>
+        SendAsync(HttpMethod.Post, $"api/organization/{organizationId}/domain/{domainId}/verify");
 
-    public Task DeleteDomainAsync(Guid tenantId, Guid domainId) =>
-        SendAsync(HttpMethod.Delete, $"api/tenant/{tenantId}/domain/{domainId}");
+    public Task DeleteDomainAsync(Guid organizationId, Guid domainId) =>
+        SendAsync(HttpMethod.Delete, $"api/organization/{organizationId}/domain/{domainId}");
 
-    // Exchanges the user's refresh token for tokens of another tenant. Uses the web client (the one that
+    // Exchanges the user's refresh token for tokens of another organization. Uses the web client (the one that
     // signs in users), not the backend client. Returns null if the auth server refuses.
-    public async Task<TenantTokens?> SwitchTenantAsync(string refreshToken, Guid tenantId)
+    public async Task<OrganizationTokens?> SwitchOrganizationAsync(string refreshToken, Guid organizationId)
     {
         var response = await http.PostAsync("connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -62,13 +62,13 @@ public class AuthServerApi(HttpClient http, IConfiguration configuration)
             ["client_id"] = configuration["AuthServer:WebClientId"]!,
             ["client_secret"] = configuration["AuthServer:WebClientSecret"]!,
             ["refresh_token"] = refreshToken,
-            ["tenant"] = tenantId.ToString()
+            ["organization"] = organizationId.ToString()
         }));
 
         if (!response.IsSuccessStatusCode)
             return null;
 
-        return await response.Content.ReadFromJsonAsync<TenantTokens>();
+        return await response.Content.ReadFromJsonAsync<OrganizationTokens>();
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body = null)
@@ -121,17 +121,17 @@ public class AuthServerApi(HttpClient http, IConfiguration configuration)
         }
     }
 
-    private record TenantCreateResponse(Guid TenantId, Guid UserId, string Slug);
+    private record OrganizationCreateResponse(Guid OrganizationId, Guid UserId, string Slug);
 }
 
 public class AuthServerApiException(string message) : Exception(message);
 
 // The token endpoint's answer.
-public record TenantTokens(
+public record OrganizationTokens(
     [property: JsonPropertyName("access_token")] string AccessToken,
     [property: JsonPropertyName("id_token")] string IdToken,
     [property: JsonPropertyName("refresh_token")] string RefreshToken,
     [property: JsonPropertyName("expires_in")] int ExpiresIn);
 
-// A domain of the tenant in the auth server.
-public record TenantDomain(Guid Id, string Name, string TxtRecord, DateTimeOffset? VerifiedAt);
+// A domain of the organization in the auth server.
+public record OrganizationDomain(Guid Id, string Name, string TxtRecord, DateTimeOffset? VerifiedAt);

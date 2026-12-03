@@ -108,30 +108,30 @@ public sealed class User : AggregateRoot
     // Lock or unlock by an admin.
     public void SetLocked(bool locked) => Locked = locked;
 
-    // Auth server roles are the roles without a tenant (UserValidator rejects others without one).
+    // Auth server roles are the roles without an organization (UserValidator rejects others without one).
     [JsonIgnore]
-    public IReadOnlyList<Guid> AuthServerRoleIds => _roles.Where(r => r.TenantId is null).Select(r => r.RoleId).ToList();
+    public IReadOnlyList<Guid> AuthServerRoleIds => _roles.Where(r => r.OrganizationId is null).Select(r => r.RoleId).ToList();
 
-    public bool HasRole(Guid roleId, Guid? tenantId) =>
-        _roles.Any(r => r.RoleId == roleId && r.TenantId == tenantId);
+    public bool HasRole(Guid roleId, Guid? organizationId) =>
+        _roles.Any(r => r.RoleId == roleId && r.OrganizationId == organizationId);
 
-    // Whether the role/tenant combination is valid is checked by UserValidator (needs repositories).
-    public void AddRole(Guid roleId, Guid? tenantId, DateTimeOffset now)
+    // Whether the role/organization combination is valid is checked by UserValidator (needs repositories).
+    public void AddRole(Guid roleId, Guid? organizationId, DateTimeOffset now)
     {
-        if (HasRole(roleId, tenantId))
+        if (HasRole(roleId, organizationId))
             return;
 
-        _roles.Add(new UserRole(roleId, tenantId, now));
+        _roles.Add(new UserRole(roleId, organizationId, now));
     }
 
-    public void RemoveRole(Guid roleId, Guid? tenantId)
+    public void RemoveRole(Guid roleId, Guid? organizationId)
     {
-        _roles.RemoveAll(r => r.RoleId == roleId && r.TenantId == tenantId);
+        _roles.RemoveAll(r => r.RoleId == roleId && r.OrganizationId == organizationId);
     }
 
-    // Removes the given roles in one tenant. Returns whether the user had any of them.
-    public bool RemoveRolesInTenant(IReadOnlyCollection<Guid> roleIds, Guid tenantId) =>
-        _roles.RemoveAll(r => r.TenantId == tenantId && roleIds.Contains(r.RoleId)) > 0;
+    // Removes the given roles in one organization. Returns whether the user had any of them.
+    public bool RemoveRolesInOrganization(IReadOnlyCollection<Guid> roleIds, Guid organizationId) =>
+        _roles.RemoveAll(r => r.OrganizationId == organizationId && roleIds.Contains(r.RoleId)) > 0;
 
     public bool HasExternalId(string provider, string providerUserId) =>
         _externalIds.Any(x => x.Provider == provider && x.ProviderUserId == providerUserId);

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 namespace AuthServer.Web.Authentication;
 
 // The auth server's sign-in cookie (login page, authorize endpoint, admin UI). It holds the user's id,
-// email and auth server roles (e.g. AuthServerAdmin, not tenant roles) as they were at sign-in.
+// email and auth server roles (e.g. AuthServerAdmin, not organization roles) as they were at sign-in.
 // ValidateAsync re-checks the user from the database at most once per validation interval, so locking
 // a user or removing a role takes effect within the interval, not only when the cookie expires.
 public class UserSession(UserAuthenticationService userService, TimeProvider timeProvider, IConfiguration configuration)
@@ -65,7 +65,7 @@ public class UserSession(UserAuthenticationService userService, TimeProvider tim
             new(ClaimTypes.Name, user.Email)
         };
 
-        // Only auth server roles (e.g. AuthServerAdmin), not tenant roles.
+        // Only auth server roles (e.g. AuthServerAdmin), not organization roles.
         claims.AddRange((await userService.GetAuthServerRoleNamesAsync(user)).Select(r => new Claim(ClaimTypes.Role, r)));
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));

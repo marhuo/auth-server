@@ -58,8 +58,8 @@ public static class HangfireSetup
             job => job.RunAsync(),
             Cron.Daily(3));
 
-        jobs.AddOrUpdate<UnusedTenantCleanupJob>(
-            UnusedTenantCleanupJob.JobId,
+        jobs.AddOrUpdate<UnusedOrganizationCleanupJob>(
+            UnusedOrganizationCleanupJob.JobId,
             job => job.RunAsync(),
             Cron.Daily(3, 15));
 
@@ -68,8 +68,8 @@ public static class HangfireSetup
             job => job.RunAsync(),
             Cron.Daily(3, 30));
 
-        jobs.AddOrUpdate<TenantDomainRecheckJob>(
-            TenantDomainRecheckJob.JobId,
+        jobs.AddOrUpdate<OrganizationDomainRecheckJob>(
+            OrganizationDomainRecheckJob.JobId,
             job => job.RunAsync(),
             Cron.Weekly(DayOfWeek.Monday, 4));
 

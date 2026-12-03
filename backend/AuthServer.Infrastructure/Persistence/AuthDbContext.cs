@@ -5,7 +5,7 @@ using AuthServer.Domain.Clients;
 using AuthServer.Domain.ResourceServers;
 using AuthServer.Domain.Roles;
 using AuthServer.Domain.Scopes;
-using AuthServer.Domain.Tenants;
+using AuthServer.Domain.Organizations;
 using AuthServer.Domain.Users;
 using AuthServer.Infrastructure.Persistence.Ef;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -17,11 +17,11 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbContext(
     public const string ResourceServerAudienceIndex = "ix_resource_servers_audience";
     public const string ScopeNameIndex = "ix_scopes_name";
     public const string ClientIdIndex = "ix_clients_client_id";
-    public const string TenantSlugIndex = "ix_tenants_slug";
+    public const string OrganizationSlugIndex = "ix_organizations_slug";
     public const string UserNormalizedEmailIndex = "ix_users_normalized_email";
-    public const string TenantDomainVerifiedNameIndex = "ix_tenant_domains_verified_name";
+    public const string OrganizationDomainVerifiedNameIndex = "ix_organization_domains_verified_name";
 
-    public DbSet<TenantEntity> Tenants => Set<TenantEntity>();
+    public DbSet<OrganizationEntity> Organizations => Set<OrganizationEntity>();
     public DbSet<UserEntity> Users => Set<UserEntity>();
     public DbSet<ResourceServerEntity> ResourceServers => Set<ResourceServerEntity>();
     public DbSet<RoleEntity> Roles => Set<RoleEntity>();
@@ -33,7 +33,7 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbContext(
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
     public DbSet<SigningKeyEntity> SigningKeys => Set<SigningKeyEntity>();
     public DbSet<SignInCodeEntity> SignInCodes => Set<SignInCodeEntity>();
-    public DbSet<TenantDomainEntity> TenantDomains => Set<TenantDomainEntity>();
+    public DbSet<OrganizationDomainEntity> OrganizationDomains => Set<OrganizationDomainEntity>();
     // ASP.NET Data Protection keys (Program.cs: PersistKeysToDbContext).
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -42,28 +42,28 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbContext(
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.HasPostgresExtension("pg_trgm");
-        modelBuilder.Entity<TenantEntity>(b =>
+        modelBuilder.Entity<OrganizationEntity>(b =>
         {
-            b.ToTable("tenants");
+            b.ToTable("organizations");
             b.HasKey(e => e.Id);
 
-            b.Property(e => e.Name).HasMaxLength(Tenant.MaxNameLength);
-            b.Property(e => e.Slug).HasMaxLength(Tenant.MaxSlugLength);
-            b.Property(e => e.SuspensionReason).HasMaxLength(Tenant.MaxSuspensionReasonLength);
+            b.Property(e => e.Name).HasMaxLength(Organization.MaxNameLength);
+            b.Property(e => e.Slug).HasMaxLength(Organization.MaxSlugLength);
+            b.Property(e => e.SuspensionReason).HasMaxLength(Organization.MaxSuspensionReasonLength);
 
-            b.HasIndex(e => e.Slug, TenantSlugIndex).IsUnique();
+            b.HasIndex(e => e.Slug, OrganizationSlugIndex).IsUnique();
 
             // Not unique: the name is a display name. The index serves sorting by name.
-            b.HasIndex(e => e.NormalizedName, "ix_tenants_normalized_name");
+            b.HasIndex(e => e.NormalizedName, "ix_organizations_normalized_name");
 
-            b.HasIndex(e => e.NormalizedName, "ix_tenants_normalized_name_trgm")
+            b.HasIndex(e => e.NormalizedName, "ix_organizations_normalized_name_trgm")
                 .HasMethod("gin")
                 .HasOperators("gin_trgm_ops");
 
-            // Finding unused tenants to delete (TenantRepository.DeleteUnusedAsync).
-            b.HasIndex(e => e.CreatedAt, "ix_tenants_unused_created_at").HasFilter("first_sign_in_at IS NULL");
+            // Finding unused organizations to delete (OrganizationRepository.DeleteUnusedAsync).
+            b.HasIndex(e => e.CreatedAt, "ix_organizations_unused_created_at").HasFilter("first_sign_in_at IS NULL");
 
-            b.HasMany(e => e.UserRoles).WithOne(e => e.Tenant).HasForeignKey(e => e.TenantId);
+            b.HasMany(e => e.UserRoles).WithOne(e => e.Organization).HasForeignKey(e => e.OrganizationId);
         });
 
         modelBuilder.Entity<ResourceServerEntity>(b =>
@@ -152,15 +152,15 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbContext(
         {
             b.ToTable("user_roles");
             b.HasKey(e => e.Id);
-            b.HasIndex(e => new { e.UserId, e.RoleId, e.TenantId }).IsUnique().HasFilter("tenant_id IS NOT NULL");
-            b.HasIndex(e => new { e.UserId, e.RoleId }).IsUnique().HasFilter("tenant_id IS NULL");
+            b.HasIndex(e => new { e.UserId, e.RoleId, e.OrganizationId }).IsUnique().HasFilter("organization_id IS NOT NULL");
+            b.HasIndex(e => new { e.UserId, e.RoleId }).IsUnique().HasFilter("organization_id IS NULL");
 
-            // Users of a tenant (UserRepository: users with a role in the tenant). Replaces EF's automatic
-            // foreign key index on tenant_id.
-            b.HasIndex(e => new { e.TenantId, e.UserId }, "ix_user_roles_tenant_id_user_id");
+            // Users of an organization (UserRepository: users with a role in the organization). Replaces EF's automatic
+            // foreign key index on organization_id.
+            b.HasIndex(e => new { e.OrganizationId, e.UserId }, "ix_user_roles_organization_id_user_id");
             b.HasOne(e => e.User).WithMany(e => e.UserRoles).HasForeignKey(e => e.UserId);
             b.HasOne(e => e.Role).WithMany(e => e.UserRoles).HasForeignKey(e => e.RoleId);
-            b.HasOne(e => e.Tenant).WithMany(e => e.UserRoles).HasForeignKey(e => e.TenantId);
+            b.HasOne(e => e.Organization).WithMany(e => e.UserRoles).HasForeignKey(e => e.OrganizationId);
         });
 
 
@@ -184,7 +184,7 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbContext(
 
             b.HasIndex(e => e.TargetResourceServerId, "ix_clients_target_resource_server_id");
 
-            b.HasOne(e => e.Tenant).WithMany(t => t.Clients).HasForeignKey(e => e.TenantId);
+            b.HasOne(e => e.Organization).WithMany(t => t.Clients).HasForeignKey(e => e.OrganizationId);
         });
 
         modelBuilder.Entity<ScopeEntity>(b =>
@@ -250,22 +250,22 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbContext(
             b.HasIndex(e => e.ExpiresAt);
         });
 
-        modelBuilder.Entity<TenantDomainEntity>(b =>
+        modelBuilder.Entity<OrganizationDomainEntity>(b =>
         {
-            b.ToTable("tenant_domains");
+            b.ToTable("organization_domains");
             b.HasKey(e => e.Id);
 
-            b.Property(e => e.Name).HasMaxLength(TenantDomain.MaxNameLength);
+            b.Property(e => e.Name).HasMaxLength(OrganizationDomain.MaxNameLength);
 
-            b.HasIndex(e => new { e.TenantId, e.Name }, "ix_tenant_domains_tenant_id_name")
+            b.HasIndex(e => new { e.OrganizationId, e.Name }, "ix_organization_domains_organization_id_name")
                 .IsUnique();
 
-            // A domain is verified for one tenant at a time.
-            b.HasIndex(e => e.Name, TenantDomainVerifiedNameIndex)
+            // A domain is verified for one organization at a time.
+            b.HasIndex(e => e.Name, OrganizationDomainVerifiedNameIndex)
                 .IsUnique()
                 .HasFilter("verified_at IS NOT NULL");
 
-            b.HasOne<TenantEntity>().WithMany().HasForeignKey(e => e.TenantId);
+            b.HasOne<OrganizationEntity>().WithMany().HasForeignKey(e => e.OrganizationId);
         });
 
         foreach (var fk in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))

@@ -8,8 +8,8 @@ public class ClientCreateRequest
     public string? Secret { get; init; }
     public required Guid TargetResourceServerId { get; init; }
 
-    // Set when the client belongs to a specific tenant.
-    public Guid? TenantId { get; init; }
+    // Set when the client belongs to a specific organization.
+    public Guid? OrganizationId { get; init; }
 
     public List<string> RedirectUris { get; init; } = [];
     public List<string> PostLogoutRedirectUris { get; init; } = [];

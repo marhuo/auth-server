@@ -1,21 +1,21 @@
 using AuthServer.Domain.Common;
 using AuthServer.Domain.OAuth;
-using AuthServer.Domain.Tenants;
+using AuthServer.Domain.Organizations;
 
 namespace AuthServer.Application.OAuth.Services;
 
 // Authorization codes of the authorization code flow (with PKCE).
 public class AuthorizationCodeService(
     IAuthorizationCodeRepository codes,
-    ITenantRepository tenants,
+    IOrganizationRepository organizations,
     TimeProvider timeProvider)
 {
-    // Stores a new code and returns the raw code for the redirect to the client. A code with a tenant
-    // means a sign-in to the tenant, so its first sign-in is recorded.
+    // Stores a new code and returns the raw code for the redirect to the client. A code with an organization
+    // means a sign-in to the organization, so its first sign-in is recorded.
     public async Task<string> CreateAsync(
         Guid clientId,
         Guid userId,
-        Guid? tenantId,
+        Guid? organizationId,
         string redirectUri,
         IEnumerable<string> scopes,
         string codeChallenge,
@@ -24,7 +24,7 @@ public class AuthorizationCodeService(
         var (code, rawCode) = AuthorizationCode.Create(
             clientId: clientId,
             userId: userId,
-            tenantId: tenantId,
+            organizationId: organizationId,
             redirectUri: redirectUri,
             scopes: scopes,
             codeChallenge: codeChallenge,
@@ -33,8 +33,8 @@ public class AuthorizationCodeService(
 
         await codes.CreateAsync(code);
 
-        if (tenantId is not null)
-            await MarkTenantSignedInAsync(tenantId.Value);
+        if (organizationId is not null)
+            await MarkOrganizationSignedInAsync(organizationId.Value);
 
         return rawCode;
     }
@@ -54,10 +54,10 @@ public class AuthorizationCodeService(
         return await codes.TryMarkUsedAsync(code.Id, now) ? code : null;
     }
 
-    private async Task MarkTenantSignedInAsync(Guid tenantId)
+    private async Task MarkOrganizationSignedInAsync(Guid organizationId)
     {
-        var tenant = await tenants.GetByIdAsync(tenantId);
-        if (tenant is not null && tenant.MarkSignedIn(timeProvider.GetUtcNow()))
-            await tenants.UpdateAsync(tenant);
+        var organization = await organizations.GetByIdAsync(organizationId);
+        if (organization is not null && organization.MarkSignedIn(timeProvider.GetUtcNow()))
+            await organizations.UpdateAsync(organization);
     }
 }

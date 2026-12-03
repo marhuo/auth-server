@@ -3,24 +3,24 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace RazorPagesDemo.Pages.App;
 
-public class BillingModel(TenantStore tenants) : PageModel
+public class BillingModel(OrganizationStore organizations) : PageModel
 {
-    public Tenant? Tenant { get; private set; }
+    public Organization? Organization { get; private set; }
 
     public void OnGet()
     {
-        Tenant = tenants.Get(User.TenantId());
+        Organization = organizations.Get(User.OrganizationId());
     }
 
-    // Marks the tenant as paid. Only tenant admins may buy.
+    // Marks the organization as paid. Only organization admins may buy.
     public IActionResult OnPost()
     {
-        if (!User.IsTenantAdmin())
+        if (!User.IsOrganizationAdmin())
             return Forbid();
 
-        var tenantId = User.TenantId();
-        var tenant = tenants.Get(tenantId) ?? new Tenant(tenantId, Paid: false, PaidAt: null);
-        tenants.Save(tenant with { Paid = true, PaidAt = DateTimeOffset.UtcNow });
+        var organizationId = User.OrganizationId();
+        var organization = organizations.Get(organizationId) ?? new Organization(organizationId, Paid: false, PaidAt: null);
+        organizations.Save(organization with { Paid = true, PaidAt = DateTimeOffset.UtcNow });
 
         return RedirectToPage();
     }

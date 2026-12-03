@@ -35,7 +35,7 @@ public class DiscoveryController(IOptions<AuthTokenOptions> options) : Controlle
             ["prompt_values_supported"] = new[] { "create" },
             ["token_endpoint_auth_methods_supported"] = new[] { "client_secret_basic", "client_secret_post", "none" },
             ["scopes_supported"] = new[] { "openid", "profile", "email", "offline_access" },
-            ["claims_supported"] = new[] { "sub", "name", "email", "tenant_id", "role" },
+            ["claims_supported"] = new[] { "sub", "name", "email", "org_id", "role" },
             ["end_session_endpoint"] = $"{issuer}/connect/logout",
             ["userinfo_endpoint"] = $"{issuer}/connect/userinfo",
         });

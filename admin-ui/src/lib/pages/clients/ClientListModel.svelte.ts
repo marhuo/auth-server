@@ -1,7 +1,7 @@
 import { getClientPagedList } from '#lib/api/clientApi.ts';
 import type { KeysetPagedListDto } from '#lib/api/generated/index.ts';
 import { getResourceServerMapByIds } from '#lib/api/resourceServerApi.ts';
-import { getTenantMapByIds } from '#lib/api/tenantApi.ts';
+import { getOrganizationMapByIds } from '#lib/api/organizationApi.ts';
 import { clientTypeLabel } from '#lib/models/clientTypes.ts';
 import { PagedListBase } from '#lib/models/PagedList.svelte.ts';
 
@@ -15,8 +15,8 @@ export interface ClientListItem {
 	typeLabel: string;
 	targetResourceServerId: string;
 	targetResourceServerName: string;
-	tenantId: string | null;
-	tenantName: string | null;
+	organizationId: string | null;
+	organizationName: string | null;
 }
 
 export class ClientListModel extends PagedListBase<ClientListItem> {
@@ -30,8 +30,10 @@ export class ClientListModel extends PagedListBase<ClientListItem> {
 		const resourceServerIds = page.items.map((c) => c.targetResourceServerId);
 		const resourceServerMap = await getResourceServerMapByIds(resourceServerIds);
 
-		const tenantIds = page.items.filter((c) => c.tenantId !== null).map((c) => c.tenantId!);
-		const tenantMap = await getTenantMapByIds(tenantIds);
+		const organizationIds = page.items
+			.filter((c) => c.organizationId !== null)
+			.map((c) => c.organizationId!);
+		const organizationMap = await getOrganizationMapByIds(organizationIds);
 
 		const items: ClientListItem[] = page.items.map((dto) => ({
 			id: dto.id,
@@ -40,8 +42,10 @@ export class ClientListModel extends PagedListBase<ClientListItem> {
 			targetResourceServerId: dto.targetResourceServerId,
 			targetResourceServerName:
 				resourceServerMap.get(dto.targetResourceServerId)?.displayName ?? '',
-			tenantId: dto.tenantId,
-			tenantName: dto.tenantId ? (tenantMap.get(dto.tenantId)?.name ?? null) : null
+			organizationId: dto.organizationId,
+			organizationName: dto.organizationId
+				? (organizationMap.get(dto.organizationId)?.name ?? null)
+				: null
 		}));
 		return { ...page, items };
 	}

@@ -15,7 +15,7 @@ public sealed class RefreshToken : AggregateRoot
         Guid familyId,
         Guid clientId,
         Guid userId,
-        Guid? tenantId,
+        Guid? organizationId,
         IReadOnlyList<string> scopes,
         DateTimeOffset createdAt,
         DateTimeOffset expiresAt,
@@ -27,7 +27,7 @@ public sealed class RefreshToken : AggregateRoot
         FamilyId = familyId;
         ClientId = clientId;
         UserId = userId;
-        TenantId = tenantId;
+        OrganizationId = organizationId;
         _scopes = [.. scopes];
         CreatedAt = createdAt;
         ExpiresAt = expiresAt;
@@ -44,9 +44,9 @@ public sealed class RefreshToken : AggregateRoot
     public Guid ClientId { get; private set; }
 
     public Guid UserId { get; private set; }
-    // Null when the user has no organization (tenant) in the client's target yet: the tokens then have
-    // no tenant_id and no roles, and the product lets the user create one (see AuthorizeController).
-    public Guid? TenantId { get; private set; }
+    // Null when the user has no organization (organization) in the client's target yet: the tokens then have
+    // no org_id and no roles, and the product lets the user create one (see AuthorizeController).
+    public Guid? OrganizationId { get; private set; }
 
     // Scopes granted at sign-in. A refresh may request the same or fewer.
     public IReadOnlyList<string> Scopes => _scopes;
@@ -70,7 +70,7 @@ public sealed class RefreshToken : AggregateRoot
     public static (RefreshToken Token, string RawToken) Create(
         Guid clientId,
         Guid userId,
-        Guid? tenantId,
+        Guid? organizationId,
         IEnumerable<string> scopes,
         Guid? familyId,
         TimeSpan lifetime,
@@ -84,7 +84,7 @@ public sealed class RefreshToken : AggregateRoot
             familyId: familyId ?? Guid.CreateVersion7(),
             clientId: clientId,
             userId: userId,
-            tenantId: tenantId,
+            organizationId: organizationId,
             scopes: [.. scopes],
             createdAt: now,
             expiresAt: now + lifetime,

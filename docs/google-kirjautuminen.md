@@ -38,7 +38,7 @@ Sovellus → auth server /connect/authorize → Login-sivu → Google → auth s
 
 - NuGet-paketti `Microsoft.AspNetCore.Authentication.Google` ja `AddGoogle(...)` (`AuthenticationSetup`).
 - Login-sivulle nappi, joka kutsuu `Challenge("Google")` ja vie `returnUrl`:n mukana.
-- Paluun käsittely: luetaan Googlen `sub`, `email` ja `email_verified`, etsitään tai luodaan käyttäjä, tarkistetaan `User.CanSignIn` ja kirjataan sisään `UserSession.SignInAsync`:lla. Sen jälkeen jatketaan `returnUrl`:iin, eli tenantin valinta ja tokenit toimivat kuten salasanakirjautumisessa.
+- Paluun käsittely: luetaan Googlen `sub`, `email` ja `email_verified`, etsitään tai luodaan käyttäjä, tarkistetaan `User.CanSignIn` ja kirjataan sisään `UserSession.SignInAsync`:lla. Sen jälkeen jatketaan `returnUrl`:iin, eli organisaation valinta ja tokenit toimivat kuten salasanakirjautumisessa.
 
 ### Googlen tiedot erotetaan omasta logiikasta
 
@@ -96,7 +96,7 @@ Ulkoisen palvelun id:n mäppäys auth serverin käyttäjään. Domain-malli `Use
   - **Päätetty (23.11.2026): A.** Yhdistetään automaattisesti, kun `email_verified = true`; `false`-tapauksessa ei koskaan. Kierrätetyn osoitteen uusi haltija pääsisi käyttäjälle joka tapauksessa "Unohtunut salasana" -toiminnolla, joten B ei olisi suojannut juuri mitään, mutta olisi lisännyt sähköpostin ja klikkauksen. Useimmat palvelut toimivat näin.
   - Riski on vain ensimmäisellä yhdistämiskerralla: `sub` kuuluu Google-tilille, joten kierrätetyn osoitteen uudella haltijalla on eri `sub`.
   - Liittyy ratkaisemattomaan ongelmaan kierrätetyistä osoitteista: [saas-myynti-ja-rekisteroityminen.md](saas-myynti-ja-rekisteroityminen.md), osio 12.
-- ~~Luodaanko uusi käyttäjä automaattisesti?~~ **Päätetty (23.11.2026): kyllä.** Tuntematon Google-käyttäjä saa tunnuksen heti, koska Google on vahvistanut sähköpostin. Kuka tahansa voi jo rekisteröityä sähköpostilla, joten Google on vain nopeampi tapa. Google-nappi on sekä kirjautuminen että rekisteröityminen, eikä `prompt=create` muuta sitä. Uudella käyttäjällä ei ole tenanttia, joten tuote pyytää luomaan sellaisen.
+- ~~Luodaanko uusi käyttäjä automaattisesti?~~ **Päätetty (23.11.2026): kyllä.** Tuntematon Google-käyttäjä saa tunnuksen heti, koska Google on vahvistanut sähköpostin. Kuka tahansa voi jo rekisteröityä sähköpostilla, joten Google on vain nopeampi tapa. Google-nappi on sekä kirjautuminen että rekisteröityminen, eikä `prompt=create` muuta sitä. Uudella käyttäjällä ei ole organisaatiota, joten tuote pyytää luomaan sellaisen.
 - **Käyttäjän tila: päätetty (23.11.2026).** `Active`, kun käyttäjällä on salasana tai ulkoinen tunnus; muuten `Invited`.
 - **Salasana Google-käyttäjälle: päätetty (23.11.2026), kyllä.** "Unohtunut salasana" toimii kuten muillekin, ja käyttäjä voi kirjautua kummalla tahansa tavalla.
 
@@ -109,8 +109,8 @@ Tapaukset (testisivulla, ellei toisin mainita):
 - Uusi käyttäjä kirjautuu Googlella.
 - Olemassa oleva käyttäjä samalla sähköpostilla (riippuu päätöksestä 5).
 - Lukittu käyttäjä ei pääse sisään.
-- Käyttäjä, jolla on useita tenantteja: tenantin valinta Google-kirjautumisen jälkeen.
-- Käyttäjä ilman tenanttia: sovellus pyytää luomaan tenantin.
+- Käyttäjä, jolla on useita organisaatioita: organisaation valinta Google-kirjautumisen jälkeen.
+- Käyttäjä ilman organisaatiota: sovellus pyytää luomaan organisaation.
 - `email_verified = false` olemassa olevan käyttäjän sähköpostilla (riippuu päätöksestä 5).
 - Peruutus Googlen sivulla palauttaa Login-sivulle (oikealla Google-tilillä).
 

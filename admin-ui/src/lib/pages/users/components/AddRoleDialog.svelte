@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { RoleDto, TenantDto } from '#lib/api/generated/index.ts';
+	import type { RoleDto, OrganizationDto } from '#lib/api/generated/index.ts';
 	import { getRolePagedList } from '#lib/api/roleApi.ts';
-	import { getTenantPagedList } from '#lib/api/tenantApi.ts';
+	import { getOrganizationPagedList } from '#lib/api/organizationApi.ts';
 	import AutocompleteCombobox, {
 		type SelectOption
 	} from '#lib/components/AutocompleteCombobox.svelte';
@@ -23,7 +23,7 @@
 	const model = new AddRoleModel();
 
 	let roleResults: RoleDto[] = [];
-	let tenantResults: TenantDto[] = [];
+	let organizationResults: OrganizationDto[] = [];
 
 	async function searchRoles(text: string): Promise<SelectOption[]> {
 		const result = await getRolePagedList({
@@ -36,14 +36,14 @@
 		return roleResults.map((r) => ({ value: r.id, label: r.name }));
 	}
 
-	async function searchTenants(text: string): Promise<SelectOption[]> {
-		const result = await getTenantPagedList({
+	async function searchOrganizations(text: string): Promise<SelectOption[]> {
+		const result = await getOrganizationPagedList({
 			after: null,
 			pageSize: 10,
 			searchTerm: text || null
 		});
-		tenantResults = result.items;
-		return tenantResults.map((t) => ({ value: t.id, label: t.name }));
+		organizationResults = result.items;
+		return organizationResults.map((t) => ({ value: t.id, label: t.name }));
 	}
 
 	async function onAddClick(e: SubmitEvent) {
@@ -84,14 +84,18 @@
 			</FormField>
 
 			<FormField class="max-w-lg">
-				<FormLabel>Tenant</FormLabel>
+				<FormLabel>Organisaatio</FormLabel>
 				<AutocompleteCombobox
 					bind:value={
-						() => (model.tenant ? { value: model.tenant.id, label: model.tenant.name } : null),
-						(option) => (model.tenant = tenantResults.find((t) => t.id === option?.value) ?? null)
+						() =>
+							model.organization
+								? { value: model.organization.id, label: model.organization.name }
+								: null,
+						(option) =>
+							(model.organization = organizationResults.find((t) => t.id === option?.value) ?? null)
 					}
-					search={searchTenants}
-					disabled={model.tenantDisabled}
+					search={searchOrganizations}
+					disabled={model.organizationDisabled}
 				/>
 			</FormField>
 		</fieldset>

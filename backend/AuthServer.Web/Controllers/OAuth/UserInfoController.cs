@@ -1,6 +1,6 @@
 ﻿using AuthServer.Domain.Clients;
 using AuthServer.Application.OAuth.Services;
-using AuthServer.Application.Tenants.Services;
+using AuthServer.Application.Organizations.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -10,7 +10,7 @@ namespace AuthServer.Web.Controllers.OAuth;
 [ApiController]
 [Route("connect/userinfo")]
 [Authorize(AuthenticationSchemes = "UserInfo")]
-public class UserInfoController(UserAuthenticationService userService, TenantService tenantService, ClientAuthenticationService clientService) : ControllerBase
+public class UserInfoController(UserAuthenticationService userService, OrganizationService organizationService, ClientAuthenticationService clientService) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult> Get()
@@ -34,8 +34,8 @@ public class UserInfoController(UserAuthenticationService userService, TenantSer
         var client = await clientService.FindActiveAsync(User.FindFirstValue("client_id") ?? "");
         if (client is not null)
         {
-            var tenants = await tenantService.GetUserTenantsAsync(userId, client.TargetResourceServerId);
-            result["tenants"] = tenants.Select(t => new { id = t.Id, name = t.Name });
+            var organizations = await organizationService.GetUserOrganizationsAsync(userId, client.TargetResourceServerId);
+            result["organizations"] = organizations.Select(t => new { id = t.Id, name = t.Name });
         }
 
         return Ok(result);

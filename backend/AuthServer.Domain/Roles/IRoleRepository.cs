@@ -9,8 +9,8 @@ public interface IRoleRepository
 
     Task<KeysetPagedList<Role>> GetPagedListAsync(RolePagedListQuery query);
 
-    // Tenant role ids by name; auth server roles are never found. Names normalized with Role.NormalizeName.
-    Task<Dictionary<string, Guid>> GetTenantRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names);
+    // Organization role ids by name; auth server roles are never found. Names normalized with Role.NormalizeName.
+    Task<Dictionary<string, Guid>> GetOrganizationRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names);
 
     Task<bool> NameExistsAsync(string name, Guid? excludeId = null);
 

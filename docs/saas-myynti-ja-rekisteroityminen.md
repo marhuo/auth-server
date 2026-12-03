@@ -2,17 +2,17 @@
 
 *Muistiinpanot suunnittelukeskustelusta 19.11.2026. Mitään ei ole vielä toteutettu.*
 
-Nämä muistiinpanot korvaavat aiemman yhteenvedon ne kohdat, jotka ovat ristiriidassa tämän kanssa. Erityisesti `tenant_admin`-rooli, domainit ja `JoinPolicy` hylättiin (ks. "Hylätyt ajatukset").
+Nämä muistiinpanot korvaavat aiemman yhteenvedon ne kohdat, jotka ovat ristiriidassa tämän kanssa. Erityisesti `organization_admin`-rooli, domainit ja `JoinPolicy` hylättiin (ks. "Hylätyt ajatukset").
 
 ---
 
 ## 1. Perusperiaate
 
-1. **Autentikointipalvelin** vastaa kysymykseen: *kuka olet ja mihin tenantteihin kuulut?*
-2. **Tuote** (resurssipalvelin, esim. abc) vastaa kysymykseen: *onko tällä tenantilla maksettu tilaus, ja mitä roolit tarkoittavat?*
+1. **Autentikointipalvelin** vastaa kysymykseen: *kuka olet ja mihin organisaatioihin kuulut?*
+2. **Tuote** (resurssipalvelin, esim. abc) vastaa kysymykseen: *onko tällä organisaatiolla maksettu tilaus, ja mitä roolit tarkoittavat?*
 3. **Stripe** ottaa rahat ja ilmoittaa tuotteelle webhookilla, kun maksu on tehty.
 
-**Autentikointipalvelimelle kaikki tuotteiden roolit ovat samanarvoisia.** Vain tuote antaa niille merkityksen. Autentikointipalvelin ymmärtää vain omat roolinsa (`auth_server_admin`, `tenant_id = null`), jotka ovat palvelimen oman ylläpidon rooleja.
+**Autentikointipalvelimelle kaikki tuotteiden roolit ovat samanarvoisia.** Vain tuote antaa niille merkityksen. Autentikointipalvelin ymmärtää vain omat roolinsa (`auth_server_admin`, `org_id = null`), jotka ovat palvelimen oman ylläpidon rooleja.
 
 Auth0, Okta ja Atlassian toimivat samoin. Niillä on erityisrooleja vain oman palvelunsa hallintaan, ei asiakkaan sovellusten rooleille.
 
@@ -22,7 +22,7 @@ Alussa riittää kaksi:
 
 | Sovellus | Tekee |
 |---|---|
-| Autentikointipalvelin | Tunnuksen luonti, kirjautuminen, tenantit ja roolit tuotteen pyynnöstä |
+| Autentikointipalvelin | Tunnuksen luonti, kirjautuminen, organisaatiot ja roolit tuotteen pyynnöstä |
 | Tuote (abc) | Itse sovellus, työtilan luonti, kutsut, laskutussivu, Stripe |
 
 Kotisivu (markkinointi) ja Stripe (ulkoinen palvelu) tarvitaan myös, mutta ne eivät ole omia sovelluksia.
@@ -42,40 +42,40 @@ Vertailu Atlassianiin:
 | Vaihe | Mitä | Missä | Miksi |
 |---|---|---|---|
 | 1. Tunnuksen luonti | Sähköposti, vahvistuskoodi, salasana | Autentikointipalvelin | Identiteetti. Tuote ei koskaan käsittele salasanoja. |
-| 2. Työtilan luonti | Yrityksen nimi, tenant, admin-rooli | Tuote | Vain tuote tietää, mikä sen rooleista on admin. |
+| 2. Työtilan luonti | Yrityksen nimi, organisaatio, admin-rooli | Tuote | Vain tuote tietää, mikä sen rooleista on admin. |
 
 ### Kulku esimerkin kautta
 
 1. **Liisa painaa kotisivulla "Kokeile".** Linkki vie abc:hen, ja abc ohjaa autentikointipalvelimelle lisätiedolla `prompt=create` (näytä rekisteröitymissivu kirjautumisen sijaan).
-2. **Liisa luo tunnuksen autentikointipalvelimella:** sähköposti, koodi sähköpostista ja salasana. Autentikointipalvelin luo **pelkän käyttäjän**, ei tenanttia eikä rooleja.
-3. **Liisa palaa abc:hen kirjautuneena.** abc näkee, ettei Liisa kuulu yhteenkään tenanttiin, ja kysyy yrityksen tai tiimin nimen.
-4. **Liisa kirjoittaa "Liisan Leipomo".** abc:n palvelin kutsuu nykyistä `POST api/tenant` -rajapintaa (`Name`, `AdminEmail`, `AdminRoleNames = [abc_admin]`). abc kertoo itse, mikä sen rooleista on admin.
-5. **Liisa on omassa työtilassaan.** Kirjautumistiedoissa ei vielä ole uutta tenanttia, joten abc ohjaa Liisan uudelleen autentikointipalvelimen kautta. Salasanaa ei kysytä, koska Liisa on jo kirjautunut.
+2. **Liisa luo tunnuksen autentikointipalvelimella:** sähköposti, koodi sähköpostista ja salasana. Autentikointipalvelin luo **pelkän käyttäjän**, ei organisaatiota eikä rooleja.
+3. **Liisa palaa abc:hen kirjautuneena.** abc näkee, ettei Liisa kuulu yhteenkään organisaatioon, ja kysyy yrityksen tai tiimin nimen.
+4. **Liisa kirjoittaa "Liisan Leipomo".** abc:n palvelin kutsuu nykyistä `POST api/organization` -rajapintaa (`Name`, `AdminEmail`, `AdminRoleNames = [abc_admin]`). abc kertoo itse, mikä sen rooleista on admin.
+5. **Liisa on omassa työtilassaan.** Kirjautumistiedoissa ei vielä ole uutta organisaatiota, joten abc ohjaa Liisan uudelleen autentikointipalvelimen kautta. Salasanaa ei kysytä, koska Liisa on jo kirjautunut.
 
 Jos Liisalla on jo tunnus, vaihe 2 on pelkkä kirjautuminen, ja hän voi luoda uuden työtilan.
 
 ### Miksi näin
 
 - Mitään ei luoda ennen kuin sähköposti on vahvistettu. Kukaan ei voi luoda käyttäjää toisen sähköpostilla.
-- Tenanttien määrää ei ole rajattu, joten kukaan ei voi estää toista luomasta omaa työtilaansa.
+- Organisaatioiden määrää ei ole rajattu, joten kukaan ei voi estää toista luomasta omaa työtilaansa.
 - Jokaisen uuden tuotteen rekisteröinti toimii samalla tavalla ilman lisätyötä autentikointipalvelimeen.
 
 ### Vaihtoehto: koko rekisteröinti tuotteessa
 
-Toimisi jo nykyisellä koodilla: abc:n lomake (sähköposti + yrityksen nimi) → `POST api/tenant` → käyttäjä asettaa salasanan kutsulinkillä.
+Toimisi jo nykyisellä koodilla: abc:n lomake (sähköposti + yrityksen nimi) → `POST api/organization` → käyttäjä asettaa salasanan kutsulinkillä.
 
 Ei suositella, koska:
-- kuka tahansa voi luoda tenantin toisen sähköpostilla ennen vahvistusta
+- kuka tahansa voi luoda organisaation toisen sähköpostilla ennen vahvistusta
 - olemassa oleva käyttäjä saa roolit hiljaa ilman sähköpostia (nykyinen kutsun toiminta)
 - jokainen tuote joutuu suojaamaan lomakkeensa roskarekisteröinneiltä itse
 
 Kelpaa kuitenkin demoon tai kokeiluun, koska muutoksia ei tarvita.
 
-## 4. Tuotteen ylläpitäjät, jotka eivät kuulu asiakkaan tenanttiin
+## 4. Tuotteen ylläpitäjät, jotka eivät kuulu asiakkaan organisaatioon
 
-Esimerkiksi abc:n tukihenkilöt. **Uutta roolityyppiä ei tarvita**, eikä `tenant_id = null` -säännön merkitys muutu.
+Esimerkiksi abc:n tukihenkilöt. **Uutta roolityyppiä ei tarvita**, eikä `organization_id = null` -säännön merkitys muutu.
 
-Oma yritys on yksi tenant muiden joukossa. Tukihenkilöt ovat sen jäseniä tuoteroolilla (esim. `abc_support`), ja abc päättää, mitä rooli saa tehdä.
+Oma yritys on yksi organisaatio muiden joukossa. Tukihenkilöt ovat sen jäseniä tuoteroolilla (esim. `abc_support`), ja abc päättää, mitä rooli saa tehdä.
 
 ## 5. Kutsut: nykyinen ongelma ja ratkaisu
 
@@ -85,17 +85,17 @@ Oma yritys on yksi tenant muiden joukossa. Tukihenkilöt ovat sen jäseniä tuot
 
 **Ratkaisu** (sama kuin Auth0:n Organization invitations): kutsu omaksi tiedokseen.
 
-- Tiedot: sähköposti, tenant, roolit, tila (odottaa, hyväksytty, peruttu), vanhenemisaika
+- Tiedot: sähköposti, organisaatio, roolit, tila (odottaa, hyväksytty, peruttu), vanhenemisaika
 - Roolit annetaan vasta, kun kutsu hyväksytään
 - Kutsun voi perua ja lähettää uudelleen, ja väärät roolit voi korjata ennen hyväksyntää
-- Olemassa olevalle käyttäjälle lähtee sähköposti "liity tenanttiin X"
+- Olemassa olevalle käyttäjälle lähtee sähköposti "liity organisaatioon X"
 
 ## 6. Osto (ennallaan aiemmasta yhteenvedosta)
 
 1. Käyttäjä avaa abc:ssä Laskutus-sivun. Osta-napin näkee vain se, jolla on ostovaltuus, ja sen päättää abc omien rooliensa perusteella.
-2. abc:n palvelin luo Stripe Checkout Sessionin ja lisää mukaan `metadata: { tenant_id, app }`.
+2. abc:n palvelin luo Stripe Checkout Sessionin ja lisää mukaan `metadata: { org_id, app }`.
 3. Käyttäjä maksaa Stripen sivulla. Yrityksen nimi ja ALV-tunnus kysytään tässä.
-4. Stripe lähettää webhookin. abc tallentaa omaan kantaansa `Subscription(TenantId, Status)`.
+4. Stripe lähettää webhookin. abc tallentaa omaan kantaansa `Subscription(OrganizationId, Status)`.
 5. Kuukausiveloitus, peruutus ja korttimuutokset hoituvat Stripen kautta (webhookit, asiakasportaali).
 
 Autentikointipalvelin ei tiedä maksuista mitään.
@@ -104,18 +104,18 @@ Autentikointipalvelin ei tiedä maksuista mitään.
 
 | Ajatus | Miksi hylättiin |
 |---|---|
-| `tenant_admin`-rooli autentikointipalvelimelle | Rikkoisi periaatteen. Tuote kertoo admin-roolin itse `POST api/tenant` -kutsussa. |
-| `resource_server_admin`-rooli (`tenant_id = null`) | Tarpeeton. Oma yritys on tenant, ja tukihenkilöt saavat sen sisällä tuoteroolin. |
-| Domainit, `TenantDomain`, `JoinPolicy`, `JoinRequest` | Lisäominaisuus isoille yrityksille, ei tarvita myyntiin. Voidaan lisätä myöhemmin rikkomatta mitään. Kutsut riittävät. |
-| Tenantin luonti autentikointipalvelimen rekisteröitymisessä | Autentikointipalvelimen pitäisi tietää, mikä rooli on admin. |
-| Osto ennen rekisteröitymistä | Ostajaa ei voi liittää luotettavasti oikeaan tenanttiin. |
+| `organization_admin`-rooli autentikointipalvelimelle | Rikkoisi periaatteen. Tuote kertoo admin-roolin itse `POST api/organization` -kutsussa. |
+| `resource_server_admin`-rooli (`organization_id = null`) | Tarpeeton. Oma yritys on organisaatio, ja tukihenkilöt saavat sen sisällä tuoteroolin. |
+| Domainit, `OrganizationDomain`, `JoinPolicy`, `JoinRequest` | Lisäominaisuus isoille yrityksille, ei tarvita myyntiin. Voidaan lisätä myöhemmin rikkomatta mitään. Kutsut riittävät. |
+| Organisaation luonti autentikointipalvelimen rekisteröitymisessä | Autentikointipalvelimen pitäisi tietää, mikä rooli on admin. |
+| Osto ennen rekisteröitymistä | Ostajaa ei voi liittää luotettavasti oikeaan organisaatioon. |
 
 ## 8. Tehtävät autentikointipalvelimeen (kun aikaa on)
 
 - [ ] Kutsu omaksi tiedokseen: peruminen, uudelleenlähetys, sähköposti myös olemassa olevalle käyttäjälle
 - [ ] Rekisteröitymissivu: `prompt=create`, sähköpostin vahvistuskoodi ennen käyttäjän luontia, salasana
-- [ ] Kirjautuminen käyttäjälle, jolla ei vielä ole yhtään tenanttia (tuotteen onboarding tarvitsee tämän)
-- [ ] Kirjautumistietojen päivitys, kun tuote on juuri luonut uuden tenantin (vaihe 5)
+- [ ] Kirjautuminen käyttäjälle, jolla ei vielä ole yhtään organisaatiota (tuotteen onboarding tarvitsee tämän)
+- [ ] Kirjautumistietojen päivitys, kun tuote on juuri luonut uuden organisaation (vaihe 5)
 - [ ] Google-kirjautuminen: suunnitelma [google-kirjautuminen.md](google-kirjautuminen.md)
 
 ## 9. Seuraava askel: demotuote "Razor Pages demo"
@@ -123,8 +123,8 @@ Autentikointipalvelin ei tiedä maksuista mitään.
 Abstrakti keskustelu ei ole selventänyt asiaa, joten logiikka tehdään näkyväksi demolla (`demos/`-kansioon).
 
 - Yksi ASP.NET Core -projekti, Razor Pages (ei Reactia). Kirjautuminen OIDC:llä tähän autentikointipalvelimeen.
-- Oma pieni kanta: `Subscription (TenantId, Status)`.
-- Sivut: Etusivu (Kokeile / Kirjaudu), Aloitus (yrityksen nimi → `POST api/tenant`, rooli `razor_pages_demo_tenant_admin`), Sovellus (tenantin nimi, oma rooli, tilauksen tila), Laskutus (Osta vain adminille), Käyttäjät (kutsu roolilla `razor_pages_demo_user`).
+- Oma pieni kanta: `Subscription (OrganizationId, Status)`.
+- Sivut: Etusivu (Kokeile / Kirjaudu), Aloitus (yrityksen nimi → `POST api/organization`, rooli `razor_pages_demo_organization_admin`), Sovellus (organisaation nimi, oma rooli, tilauksen tila), Laskutus (Osta vain adminille), Käyttäjät (kutsu roolilla `razor_pages_demo_user`).
 
 Vaiheet:
 1. Ilman Stripeä: Osta merkitsee tilauksen suoraan maksetuksi. Rekisteröitymisen tilalla Liisan tunnus luodaan nykyisellä kutsulla. Ei muutoksia autentikointipalvelimeen.
@@ -137,7 +137,7 @@ Clientin resurssipalvelin tarkoittaa aina **kohdetta**, jota client käyttää. 
 
 - Kun resurssipalvelin luodaan, autentikointipalvelin luo samalla sille clientin autentikointipalvelimen API:n (`Controllers/Api/`) kutsumista varten: kone-client, kohde `auth-server`, scope `auth_server:api`.
 - Resurssipalvelimeen ei tallenneta tietoa clientista. Client ei siis kerro, minkä tuotteen client se on.
-- `Api/`-rajapinta saa antaa minkä tahansa tuotteen rooleja, mutta ei koskaan autentikointipalvelimen rooleja. **On kutsujan vastuulla antaa oikea rooli** (esim. Razor Pages -demo antaa `razor_pages_demo_tenant_admin`). Kaikki tuotteet ovat omia, joten niiden ei tarvitse suojautua toisiltaan.
+- `Api/`-rajapinta saa antaa minkä tahansa tuotteen rooleja, mutta ei koskaan autentikointipalvelimen rooleja. **On kutsujan vastuulla antaa oikea rooli** (esim. Razor Pages -demo antaa `razor_pages_demo_organization_admin`). Kaikki tuotteet ovat omia, joten niiden ei tarvitse suojautua toisiltaan.
 
 Toteutettu 19.11.2026: resurssipalvelimen luonti luo clientin `<audience>-backend` (admin antaa salaisuuden luontilomakkeessa), `Api/`-rajapinta hyväksyy minkä tahansa tuotteen roolit nimellä, ja Razor Pages -demon client on `razor-pages-demo-backend`, jonka kohde on `auth-server`.
 
@@ -145,10 +145,10 @@ Toteutettu 19.11.2026: resurssipalvelimen luonti luo clientin `<audience>-backen
 
 Kumpikaan ei ole tietoturvaongelma: sähköposti on aina vahvistettu, joten tunnuksen luoja omistaa osoitteen. Molemmat ovat liiketoimintakysymyksiä. **Ei muutoksia nyt.**
 
-**Yrityksen domain.** Kun Acmella on jo tenantti ja `ville@acme.com` painaa "Kokeile ilmaiseksi", hän saa oman erillisen tenantin eikä päädy Acmen tenanttiin. Tämä hyväksytään, ja Slack, Notion ja Atlassian toimivat oletuksena samoin. Haittana on, että isolle asiakkaalle voi syntyä tenantteja, joista sen ylläpitäjä ei tiedä.
+**Yrityksen domain.** Kun Acmella on jo organisaatio ja `ville@acme.com` painaa "Kokeile ilmaiseksi", hän saa oman erillisen organisaation eikä päädy Acmen organisaatioon. Tämä hyväksytään, ja Slack, Notion ja Atlassian toimivat oletuksena samoin. Haittana on, että isolle asiakkaalle voi syntyä organisaatioita, joista sen ylläpitäjä ei tiedä.
 
-- Myöhemmin: asiakkaan ylläpitäjä vahvistaa domainin (DNS-tietue, ks. [domainin-vahvistus.md](domainin-vahvistus.md)). Sen jälkeen `@acme.com`-käyttäjälle näytetään tenantin luonnin sijaan "Liity Acmeen" tai "Pyydä pääsyä". Tämä on yritysominaisuus, jota ei tarvita alussa.
-- Tarkistus kuuluu kohtaan "Luo tenantti" (tuote tai `POST api/tenant`), ei rekisteröitymiseen.
+- Myöhemmin: asiakkaan ylläpitäjä vahvistaa domainin (DNS-tietue, ks. [domainin-vahvistus.md](domainin-vahvistus.md)). Sen jälkeen `@acme.com`-käyttäjälle näytetään organisaation luonnin sijaan "Liity Acmeen" tai "Pyydä pääsyä". Tämä on yritysominaisuus, jota ei tarvita alussa.
+- Tarkistus kuuluu kohtaan "Luo organisaatio" (tuote tai `POST api/organization`), ei rekisteröitymiseen.
 
 **Gmailin plus-osoitteet.** `jaana@gmail.com`, `jaana+1@gmail.com` ja `j.a.a.n.a@gmail.com` ovat sama postilaatikko, joten yksi ihminen voi luoda useita tunnuksia ja kokeiluja. Kirjautumissähköpostia **ei normalisoida**:
 
@@ -181,7 +181,7 @@ Yritykset antavat lähteneen työntekijän osoitteen joskus uudelle työntekijä
 1. Matti lähtee. Ylläpitäjä poistaa häneltä roolit, mutta käyttäjä `matti@yritys.fi` jää kantaan (käyttäjiä ei poisteta).
 2. Uusi työntekijä saa osoitteen `matti@yritys.fi`.
 3. Ylläpitäjä kutsuu hänet. Käyttäjä on jo olemassa, joten kutsu vain lisää roolit Matin käyttäjälle (`UserService.InviteAsync`).
-4. Uusi työntekijä vaihtaa salasanan "Unohtunut salasana" -toiminnolla ja saa Matin käyttäjän: Matin muut tenantit, historian ja myöhemmin myös Google-yhdistyksen.
+4. Uusi työntekijä vaihtaa salasanan "Unohtunut salasana" -toiminnolla ja saa Matin käyttäjän: Matin muut organisaatiot, historian ja myöhemmin myös Google-yhdistyksen.
 
 Lisäksi `taken_emails` varasi jokaisen osoitteen ikuisesti alkuperäiselle käyttäjälle, joten osoitetta ei voinut vapauttaa uudelle käyttäjälle (poistettu, ks. ratkaisu yllä).
 

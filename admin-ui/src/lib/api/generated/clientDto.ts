@@ -13,7 +13,7 @@ export interface ClientDto {
     isActive: boolean;
     targetResourceServerId: string;
     createdAt: string;
-    tenantId: string | null;
+    organizationId: string | null;
     redirectUris: string[];
     postLogoutRedirectUris: string[];
     initiateLoginUri: string | null;

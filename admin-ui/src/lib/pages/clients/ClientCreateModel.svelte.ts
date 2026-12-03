@@ -38,7 +38,7 @@ export class ClientCreateModel extends FormModelBase {
 
 	secret = $state('');
 	displayName = $state('');
-	tenantId = $state<string | null>(null);
+	organizationId = $state<string | null>(null);
 	redirectUris = $state<string[]>([]);
 	postLogoutRedirectUris = $state<string[]>([]);
 	// The product's address that starts the sign-in (backend: Client.InitiateLoginUri). Optional.
@@ -82,7 +82,7 @@ export class ClientCreateModel extends FormModelBase {
 				displayName: this.displayName,
 				secret: this.needsSecret ? this.secret : null,
 				targetResourceServerId: this._targetResourceServerId,
-				tenantId: this.tenantId,
+				organizationId: this.organizationId,
 				redirectUris: this.hasUsers ? this.redirectUris.filter((u) => u.trim()) : [],
 				postLogoutRedirectUris: this.hasUsers
 					? this.postLogoutRedirectUris.filter((u) => u.trim())

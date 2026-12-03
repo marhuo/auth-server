@@ -51,7 +51,7 @@ public class RoleRepository(AuthDbContext db, HybridCache cache) : IRoleReposito
         return roles.ToKeysetPagedListAsync(query, r => r.Name, e => e.ToDomain());
     }
 
-    public async Task<Dictionary<string, Guid>> GetTenantRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names)
+    public async Task<Dictionary<string, Guid>> GetOrganizationRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names)
     {
         if (names.Count == 0)
             return [];

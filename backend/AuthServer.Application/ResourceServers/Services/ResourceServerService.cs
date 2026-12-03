@@ -61,7 +61,7 @@ public class ResourceServerService(
             displayName: ResourceServer.BackendClientDisplayName(resourceServer.DisplayName),
             secret: request.Secret,
             targetResourceServerId: authServer.Id,
-            tenantId: null,
+            organizationId: null,
             redirectUris: null,
             postLogoutRedirectUris: null,
             scopeIds: apiScopeIds,

@@ -41,7 +41,7 @@
 					<th>Nimi</th>
 					<th>Tyyppi</th>
 					<th>Kohde resurssipalvelin</th>
-					<th>Tenant</th>
+					<th>Organisaatio</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -62,9 +62,9 @@
 							</a>
 						</td>
 						<td>
-							{#if client.tenantId}
-								<a href={resolve('/tenants/[id]', { id: client.tenantId })} class="link"
-									>{client.tenantName}</a
+							{#if client.organizationId}
+								<a href={resolve('/organizations/[id]', { id: client.organizationId })} class="link"
+									>{client.organizationName}</a
 								>
 							{/if}
 						</td>

@@ -18,7 +18,7 @@ public sealed class AuthorizationCode : AggregateRoot
         string codeHash,
         Guid clientId,
         Guid userId,
-        Guid? tenantId,
+        Guid? organizationId,
         string redirectUri,
         IReadOnlyList<string> scopes,
         string codeChallenge,
@@ -31,7 +31,7 @@ public sealed class AuthorizationCode : AggregateRoot
         CodeHash = codeHash;
         ClientId = clientId;
         UserId = userId;
-        TenantId = tenantId;
+        OrganizationId = organizationId;
         RedirectUri = redirectUri;
         _scopes = [.. scopes];
         CodeChallenge = codeChallenge;
@@ -47,9 +47,9 @@ public sealed class AuthorizationCode : AggregateRoot
     public Guid ClientId { get; private set; }
 
     public Guid UserId { get; private set; }
-    // Null when the user has no organization (tenant) in the client's target yet: the tokens then have
-    // no tenant_id and no roles, and the product lets the user create one (see AuthorizeController).
-    public Guid? TenantId { get; private set; }
+    // Null when the user has no organization (organization) in the client's target yet: the tokens then have
+    // no org_id and no roles, and the product lets the user create one (see AuthorizeController).
+    public Guid? OrganizationId { get; private set; }
     public string RedirectUri { get; private set; }
     public IReadOnlyList<string> Scopes => _scopes;
 
@@ -65,7 +65,7 @@ public sealed class AuthorizationCode : AggregateRoot
     public static (AuthorizationCode Code, string RawCode) Create(
         Guid clientId,
         Guid userId,
-        Guid? tenantId,
+        Guid? organizationId,
         string redirectUri,
         IEnumerable<string> scopes,
         string codeChallenge,
@@ -79,7 +79,7 @@ public sealed class AuthorizationCode : AggregateRoot
             codeHash: OpaqueToken.Hash(rawCode),
             clientId: clientId,
             userId: userId,
-            tenantId: tenantId,
+            organizationId: organizationId,
             redirectUri: redirectUri,
             scopes: [.. scopes],
             codeChallenge: codeChallenge,

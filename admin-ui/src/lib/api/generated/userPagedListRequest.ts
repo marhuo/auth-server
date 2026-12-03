@@ -6,5 +6,5 @@
 import type { KeysetPagedListRequest } from "./keysetPagedListRequest";
 
 export interface UserPagedListRequest extends KeysetPagedListRequest {
-    tenantId: string | null;
+    organizationId: string | null;
 }

@@ -19,15 +19,15 @@ public class RoleService(IRoleRepository roles, RoleValidator validator, TimePro
         return list.Select(RoleDto.ToDto).ToList();
     }
 
-    // Tenant role ids by name; auth server roles are never found. The value is null when the name is not found.
-    public async Task<Dictionary<string, Guid?>> GetTenantRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names)
+    // Organization role ids by name; auth server roles are never found. The value is null when the name is not found.
+    public async Task<Dictionary<string, Guid?>> GetOrganizationRoleIdsByRoleNamesAsync(IReadOnlyCollection<string> names)
     {
         var normalizedByName = names
             .Where(n => !string.IsNullOrWhiteSpace(n))
             .Distinct()
             .ToDictionary(n => n, Role.NormalizeName);
 
-        var found = await roles.GetTenantRoleIdsByRoleNamesAsync(normalizedByName.Values.Distinct().ToList());
+        var found = await roles.GetOrganizationRoleIdsByRoleNamesAsync(normalizedByName.Values.Distinct().ToList());
 
         return normalizedByName.ToDictionary(
             p => p.Key,

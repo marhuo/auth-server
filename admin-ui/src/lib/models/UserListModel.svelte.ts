@@ -1,6 +1,6 @@
 import type { UserDtoStatuses } from '#lib/api/generated/index.ts';
 import { getRolesByIds } from '#lib/api/roleApi.ts';
-import { getTenantsByIds } from '#lib/api/tenantApi.ts';
+import { getOrganizationsByIds } from '#lib/api/organizationApi.ts';
 import { getUserPagedList } from '#lib/api/userApi.ts';
 import { PagedListBase } from '#lib/models/PagedList.svelte.ts';
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
@@ -9,8 +9,8 @@ export interface UserListRole {
 	roleId: string;
 	roleName: string;
 	roleDescription: string;
-	tenantId: string | null;
-	tenantName: string | null;
+	organizationId: string | null;
+	organizationName: string | null;
 }
 
 export interface UserListItem {
@@ -22,15 +22,15 @@ export interface UserListItem {
 	roles: UserListRole[];
 }
 
-// Users with their roles. Used by the users page (all users) and the tenant details page (the users
-// of one tenant).
+// Users with their roles. Used by the users page (all users) and the organization details page (the users
+// of one organization).
 export class UserListModel extends PagedListBase<UserListItem> {
-	// Null lists all users; otherwise only the users who have a role in this tenant.
-	private readonly tenantId: string | null;
+	// Null lists all users; otherwise only the users who have a role in this organization.
+	private readonly organizationId: string | null;
 
-	constructor(tenantId: string | null) {
+	constructor(organizationId: string | null) {
 		super();
-		this.tenantId = tenantId;
+		this.organizationId = organizationId;
 	}
 
 	protected async fetch() {
@@ -38,13 +38,13 @@ export class UserListModel extends PagedListBase<UserListItem> {
 			after: this.currentPageCursor,
 			pageSize: this.pageSize,
 			searchTerm: this.searchTerm || null,
-			tenantId: this.tenantId
+			organizationId: this.organizationId
 		});
 
 		const userRoles = page.items.flatMap((user) => user.userRoles);
 		const roles = await getRolesByIds(distinct(userRoles.map((ur) => ur.roleId)));
-		const tenants = await getTenantsByIds(
-			distinct(userRoles.filter((ur) => ur.tenantId).map((ur) => ur.tenantId!))
+		const organizations = await getOrganizationsByIds(
+			distinct(userRoles.filter((ur) => ur.organizationId).map((ur) => ur.organizationId!))
 		);
 
 		const roleMap = toMap(
@@ -52,8 +52,8 @@ export class UserListModel extends PagedListBase<UserListItem> {
 			(r) => r.id,
 			(r) => r
 		);
-		const tenantMap = toMap(
-			tenants,
+		const organizationMap = toMap(
+			organizations,
 			(t) => t.id,
 			(t) => t
 		);
@@ -67,8 +67,10 @@ export class UserListModel extends PagedListBase<UserListItem> {
 				roleId: ur.roleId,
 				roleName: roleMap.get(ur.roleId)?.name ?? ur.roleId,
 				roleDescription: roleMap.get(ur.roleId)?.description ?? '',
-				tenantId: ur.tenantId,
-				tenantName: ur.tenantId ? (tenantMap.get(ur.tenantId)?.name ?? null) : null
+				organizationId: ur.organizationId,
+				organizationName: ur.organizationId
+					? (organizationMap.get(ur.organizationId)?.name ?? null)
+					: null
 			}))
 		}));
 

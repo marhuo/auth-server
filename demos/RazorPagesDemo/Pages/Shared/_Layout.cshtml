@@ -1,7 +1,7 @@
 @{
     var signedIn = User.Identity?.IsAuthenticated == true;
-    // Empty until the user has a tenant.
-    var tenantId = signedIn ? User.FindTenantId() : null;
+    // Empty until the user has an organization.
+    var organizationId = signedIn ? User.FindOrganizationId() : null;
 }
 <!DOCTYPE html>
 <html lang="fi">
@@ -19,24 +19,24 @@
         <a class="text-lg font-bold" href="/">Razor Pages demo</a>
         @if (signedIn)
         {
-            @if (tenantId is not null)
+            @if (organizationId is not null)
             {
                 @* asp-controller adds the security token the form needs. *@
-                <form method="post" asp-controller="Account" asp-action="SwitchTenant">
-                    <select name="tenantId" class="select select-sm" onchange="this.form.submit()">
-                        @foreach (var t in User.Tenants())
+                <form method="post" asp-controller="Account" asp-action="SwitchOrganization">
+                    <select name="organizationId" class="select select-sm" onchange="this.form.submit()">
+                        @foreach (var t in User.Organizations())
                         {
-                            <option value="@t.Id" selected="@(t.Id == tenantId)">@t.Name</option>
+                            <option value="@t.Id" selected="@(t.Id == organizationId)">@t.Name</option>
                         }
                     </select>
                 </form>
             }
             <nav class="flex flex-1 gap-4">
-                @if (tenantId is not null)
+                @if (organizationId is not null)
                 {
                     <a class="link link-hover" href="/App">Sovellus</a>
                     <a class="link link-hover" href="/App/Billing">Laskutus</a>
-                    @if (User.IsTenantAdmin())
+                    @if (User.IsOrganizationAdmin())
                     {
                         <a class="link link-hover" href="/App/Users">Käyttäjät</a>
                         <a class="link link-hover" href="/App/Domains">Domainit</a>

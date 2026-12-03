@@ -9,13 +9,13 @@ namespace AuthServer.Infrastructure.Users;
 public class LoggingUserEmailSender(ILogger<LoggingUserEmailSender> logger, IConfiguration configuration) : IUserEmailSender
 {
     public Task SendInviteAsync(
-        string toEmail, string? appName, string? tenantName, string? appLoginUri, EmailLanguage language)
+        string toEmail, string? appName, string? organizationName, string? appLoginUri, EmailLanguage language)
     {
         // login_hint (OpenID Connect): the app passes it on, and the sign-in page has the email filled in.
         var link = appLoginUri is null
             ? $"{Issuer}/Login?email={Uri.EscapeDataString(toEmail)}"
             : $"{appLoginUri}{(appLoginUri.Contains('?') ? '&' : '?')}login_hint={Uri.EscapeDataString(toEmail)}";
-        Log("Invite", toEmail, EmailTemplates.InviteEmail(toEmail, link, AppName(appName), tenantName ?? AppName(appName), language));
+        Log("Invite", toEmail, EmailTemplates.InviteEmail(toEmail, link, AppName(appName), organizationName ?? AppName(appName), language));
         return Task.CompletedTask;
     }
 

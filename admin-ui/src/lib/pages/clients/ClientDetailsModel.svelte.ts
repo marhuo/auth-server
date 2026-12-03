@@ -11,7 +11,7 @@ import {
 } from '#lib/api/clientApi.ts';
 import { getResourceServerById } from '#lib/api/resourceServerApi.ts';
 import { getScopesByIds } from '#lib/api/scopeApi.ts';
-import { getTenantById } from '#lib/api/tenantApi.ts';
+import { getOrganizationById } from '#lib/api/organizationApi.ts';
 import {
 	clientTypeDescription,
 	clientTypeHasUsers,
@@ -65,9 +65,9 @@ export class ClientDetailsModel {
 		return this._targetResourceServerName;
 	}
 
-	private _tenantId = $state<string | null>(null);
-	get tenantId() {
-		return this._tenantId;
+	private _organizationId = $state<string | null>(null);
+	get organizationId() {
+		return this._organizationId;
 	}
 
 	// The product's address that starts the sign-in (backend: Client.InitiateLoginUri).
@@ -76,9 +76,9 @@ export class ClientDetailsModel {
 		return this._initiateLoginUri;
 	}
 
-	private _tenantName = $state<string | null>(null);
-	get tenantName() {
-		return this._tenantName;
+	private _organizationName = $state<string | null>(null);
+	get organizationName() {
+		return this._organizationName;
 	}
 
 	private _createdAt = $state('');
@@ -140,7 +140,9 @@ export class ClientDetailsModel {
 			}
 
 			const resourceServer = await getResourceServerById(client.targetResourceServerId);
-			const tenant = client.tenantId ? await getTenantById(client.tenantId) : null;
+			const organization = client.organizationId
+				? await getOrganizationById(client.organizationId)
+				: null;
 			const scopes = await getScopesByIds(client.scopeIds);
 
 			this._type = client.type;
@@ -151,8 +153,8 @@ export class ClientDetailsModel {
 			this._displayName = client.displayName;
 			this._targetResourceServerId = client.targetResourceServerId;
 			this._targetResourceServerName = resourceServer?.displayName ?? '';
-			this._tenantId = client.tenantId;
-			this._tenantName = tenant?.name ?? null;
+			this._organizationId = client.organizationId;
+			this._organizationName = organization?.name ?? null;
 			this._initiateLoginUri = client.initiateLoginUri;
 			this._createdAt = client.createdAt;
 			this._redirectUris = client.redirectUris;
@@ -172,14 +174,15 @@ export class ClientDetailsModel {
 	private update(changes: {
 		clientId?: string;
 		displayName?: string;
-		tenantId?: string | null;
+		organizationId?: string | null;
 		initiateLoginUri?: string | null;
 	}) {
 		return updateClient({
 			id: this.id,
 			clientId: changes.clientId ?? this._clientId,
 			displayName: changes.displayName ?? this._displayName,
-			tenantId: changes.tenantId !== undefined ? changes.tenantId : this._tenantId,
+			organizationId:
+				changes.organizationId !== undefined ? changes.organizationId : this._organizationId,
 			initiateLoginUri:
 				changes.initiateLoginUri !== undefined ? changes.initiateLoginUri : this._initiateLoginUri
 		});
@@ -202,11 +205,11 @@ export class ClientDetailsModel {
 		this._initiateLoginUri = initiateLoginUri;
 	};
 
-	changeTenantId = async (tenantId: string | null) => {
-		await this.update({ tenantId });
-		const newTenant = tenantId ? await getTenantById(tenantId) : null;
-		this._tenantId = tenantId;
-		this._tenantName = newTenant?.name ?? '';
+	changeOrganizationId = async (organizationId: string | null) => {
+		await this.update({ organizationId });
+		const newOrganization = organizationId ? await getOrganizationById(organizationId) : null;
+		this._organizationId = organizationId;
+		this._organizationName = newOrganization?.name ?? '';
 	};
 
 	addRedirectUri = async (uri: string) => {

@@ -13,8 +13,8 @@ public class ClientEntity
     public Guid TargetResourceServerId { get; set; }
     public virtual ResourceServerEntity TargetResourceServer { get; set; } = null!;
     public DateTimeOffset CreatedAt { get; set; }
-    public Guid? TenantId { get; set; } // If the client is associated with a specific tenant, this field will be set. Otherwise, it will be null.
-    public virtual TenantEntity? Tenant { get; set; }
+    public Guid? OrganizationId { get; set; } // If the client is associated with a specific organization, this field will be set. Otherwise, it will be null.
+    public virtual OrganizationEntity? Organization { get; set; }
     public List<string> RedirectUris { get; set; } = [];
     public List<string> PostLogoutRedirectUris { get; set; } = [];
     public string? InitiateLoginUri { get; set; }
@@ -44,7 +44,7 @@ public class ClientEntity
         DisplayName = client.DisplayName;
         SecretHash = client.SecretHash;
         IsActive = client.IsActive;
-        TenantId = client.TenantId;
+        OrganizationId = client.OrganizationId;
         RedirectUris = [.. client.RedirectUris];
         PostLogoutRedirectUris = [.. client.PostLogoutRedirectUris];
         InitiateLoginUri = client.InitiateLoginUri;
@@ -62,7 +62,7 @@ public class ClientEntity
         secretHash: SecretHash,
         isActive: IsActive,
         targetResourceServerId: TargetResourceServerId,
-        tenantId: TenantId,
+        organizationId: OrganizationId,
         redirectUris: RedirectUris,
         postLogoutRedirectUris: PostLogoutRedirectUris,
         initiateLoginUri: InitiateLoginUri,

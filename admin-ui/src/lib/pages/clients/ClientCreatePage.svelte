@@ -8,7 +8,7 @@
 	import RadioGroup, { type RadioOption } from '#lib/components/RadioGroup.svelte';
 	import ResourceServerCombobox from '#lib/components/ResourceServerCombobox.svelte';
 	import StringListInput from '#lib/components/StringListInput.svelte';
-	import TenantCombobox from '#lib/components/TenantCombobox.svelte';
+	import OrganizationCombobox from '#lib/components/OrganizationCombobox.svelte';
 	import TextInput from '#lib/components/TextInput.svelte';
 	import { clientTypeDescription, clientTypeLabel } from '#lib/models/clientTypes.ts';
 	import ScopeTags from '#lib/pages/clients/components/ScopeTags.svelte';
@@ -106,11 +106,11 @@
 			</FormField>
 
 			<FormField class="max-w-lg">
-				<FormLabel>Tenant</FormLabel>
-				<TenantCombobox
-					bind:value={model.tenantId}
-					errors={model.errorsFor('tenantId')}
-					hint="Jätä tyhjäksi, jos client ei kuulu tiettyyn tenanttiin"
+				<FormLabel>Organisaatio</FormLabel>
+				<OrganizationCombobox
+					bind:value={model.organizationId}
+					errors={model.errorsFor('organizationId')}
+					hint="Jätä tyhjäksi, jos client ei kuulu tiettyyn organisaatioon"
 				/>
 			</FormField>
 

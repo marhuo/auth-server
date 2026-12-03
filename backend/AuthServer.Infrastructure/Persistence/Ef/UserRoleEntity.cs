@@ -8,7 +8,7 @@ public class UserRoleEntity
     public Guid RoleId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public virtual RoleEntity Role { get; set; } = null!;
-    public Guid? TenantId { get; set; }
-    public virtual TenantEntity? Tenant { get; set; }
+    public Guid? OrganizationId { get; set; }
+    public virtual OrganizationEntity? Organization { get; set; }
 }
 

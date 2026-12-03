@@ -12,7 +12,7 @@
 	import DeleteIconButton from '#lib/components/DeleteIconButton.svelte';
 	import AddUriDialog from '#lib/pages/clients/components/AddUriDialog.svelte';
 	import DetailsTextInput from '#lib/components/DetailsTextInput.svelte';
-	import DetailsTenantCombobox from '#lib/components/DetailsTenantCombobox.svelte';
+	import DetailsOrganizationCombobox from '#lib/components/DetailsOrganizationCombobox.svelte';
 	import { resolve } from '$app/paths';
 
 	const client = new ClientDetailsModel(page.params.id!);
@@ -98,11 +98,11 @@
 						</div>
 					</li>
 
-					<DetailsTenantCombobox
-						label="Tenant"
-						tenantId={client.tenantId}
-						tenantName={client.tenantName}
-						onSave={(tenant) => client.changeTenantId(tenant?.id ?? null)}
+					<DetailsOrganizationCombobox
+						label="Organisaatio"
+						organizationId={client.organizationId}
+						organizationName={client.organizationName}
+						onSave={(organization) => client.changeOrganizationId(organization?.id ?? null)}
 					/>
 
 					{#if client.hasUsers}

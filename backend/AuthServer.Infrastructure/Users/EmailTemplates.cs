@@ -23,11 +23,11 @@ public static partial class EmailTemplates
         });
 
     public static EmailMessage InviteEmail(
-        string toEmail, string link, string appName, string tenantName, EmailLanguage language) =>
+        string toEmail, string link, string appName, string organizationName, EmailLanguage language) =>
         Render("invite", language, new()
         {
             ["AppName"] = appName,
-            ["TenantName"] = tenantName,
+            ["OrganizationName"] = organizationName,
             ["Email"] = toEmail,
             ["Link"] = link
         });

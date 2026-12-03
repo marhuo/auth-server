@@ -2,7 +2,7 @@
 using AuthServer.Domain.Clients;
 using AuthServer.Application.OAuth.Services;
 using AuthServer.Application.Scopes.Services;
-using AuthServer.Application.Tenants.Services;
+using AuthServer.Application.Organizations.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +14,7 @@ namespace AuthServer.Web.Controllers.OAuth;
 
 public class AuthorizeController(
     ClientAuthenticationService clientService,
-    TenantService tenantService,
+    OrganizationService organizationService,
     AuthorizationCodeService authorizationCodeService,
     ScopeService scopeService,
     UserAuthenticationService userService) : Controller
@@ -116,42 +116,42 @@ public class AuthorizeController(
             return RedirectToPage("/Login", new { returnUrl = Request.Path + Request.QueryString, email = hint });
         }
 
-        // Which organization (tenant) the tokens are for.
-        var userTenantIds = await GetUserTenantIdsAsync(userId, client);
-        var chosenTenantId = GetChosenTenantId();
-        Guid? tenantId;
+        // Which organization (organization) the tokens are for.
+        var userOrganizationIds = await GetUserOrganizationIdsAsync(userId, client);
+        var chosenOrganizationId = GetChosenOrganizationId();
+        Guid? organizationId;
 
         // 1. The user chose an organization on the selection page: use it, if the user belongs to it.
-        if (chosenTenantId is not null)
+        if (chosenOrganizationId is not null)
         {
-            if (!userTenantIds.Contains(chosenTenantId.Value))
+            if (!userOrganizationIds.Contains(chosenOrganizationId.Value))
             {
-                return RedirectError(redirectUri, state, "access_denied", "The user has no access to the chosen tenant.");
+                return RedirectError(redirectUri, state, "access_denied", "The user has no access to the chosen organization.");
             }
 
-            tenantId = chosenTenantId;
+            organizationId = chosenOrganizationId;
         }
         // 2. Exactly one organization: use it.
-        else if (userTenantIds.Count == 1)
+        else if (userOrganizationIds.Count == 1)
         {
-            tenantId = userTenantIds[0];
+            organizationId = userOrganizationIds[0];
         }
         // 3. Several organizations: let the user choose.
-        else if (userTenantIds.Count > 1)
+        else if (userOrganizationIds.Count > 1)
         {
-            return RedirectToPage("/SelectTenant", new { returnUrl = Request.Path + Request.QueryString });
+            return RedirectToPage("/SelectOrganization", new { returnUrl = Request.Path + Request.QueryString });
         }
-        // 4. Only one organization may use the client (client.TenantId), and the user is not in it:
+        // 4. Only one organization may use the client (client.OrganizationId), and the user is not in it:
         //    no access.
-        else if (client.TenantId is not null)
+        else if (client.OrganizationId is not null)
         {
-            return RedirectError(redirectUri, state, "access_denied", "The user has no access to the client's tenant.");
+            return RedirectError(redirectUri, state, "access_denied", "The user has no access to the client's organization.");
         }
-        // 5. None: sign in without one. The tokens have no tenant_id and no roles, and the product
-        //    lets the user create an organization (POST api/tenant) and signs them in again.
+        // 5. None: sign in without one. The tokens have no org_id and no roles, and the product
+        //    lets the user create an organization (POST api/organization) and signs them in again.
         else
         {
-            tenantId = null;
+            organizationId = null;
         }
 
         var nonce = Request.Query["nonce"].ToString();
@@ -159,7 +159,7 @@ public class AuthorizeController(
         var code = await authorizationCodeService.CreateAsync(
             client.Id,
             userId,
-            tenantId,
+            organizationId,
             redirectUri,
             scopeNames,
             codeChallenge,
@@ -175,22 +175,22 @@ public class AuthorizeController(
     }
 
     // Organizations where the user has roles in the client's product. A client of one organization
-    // only (client.TenantId) counts only that one.
-    private async Task<List<Guid>> GetUserTenantIdsAsync(Guid userId, Client client)
+    // only (client.OrganizationId) counts only that one.
+    private async Task<List<Guid>> GetUserOrganizationIdsAsync(Guid userId, Client client)
     {
-        var tenantIds = await tenantService.GetUserTenantIdsAsync(userId, client.TargetResourceServerId);
+        var organizationIds = await organizationService.GetUserOrganizationIdsAsync(userId, client.TargetResourceServerId);
 
-        return client.TenantId is { } clientTenantId
-            ? tenantIds.Where(t => t == clientTenantId).ToList()
-            : tenantIds;
+        return client.OrganizationId is { } clientOrganizationId
+            ? organizationIds.Where(t => t == clientOrganizationId).ToList()
+            : organizationIds;
     }
 
-    // The organization the user chose on the selection page (SelectTenant adds it to the address as
-    // "tenant"), or null when the user has not chosen. An invalid value gives Guid.Empty, which the
+    // The organization the user chose on the selection page (SelectOrganization adds it to the address as
+    // "organization"), or null when the user has not chosen. An invalid value gives Guid.Empty, which the
     // user never belongs to.
-    private Guid? GetChosenTenantId()
+    private Guid? GetChosenOrganizationId()
     {
-        var value = Request.Query["tenant"].ToString();
+        var value = Request.Query["organization"].ToString();
         if (value == "")
         {
             return null;

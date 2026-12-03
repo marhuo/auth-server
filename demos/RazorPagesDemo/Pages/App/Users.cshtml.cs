@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace RazorPagesDemo.Pages.App;
 
-// Only for tenant admins.
+// Only for organization admins.
 public class UsersModel(AuthServerApi authServer) : PageModel
 {
     [BindProperty]
@@ -23,7 +23,7 @@ public class UsersModel(AuthServerApi authServer) : PageModel
 
         try
         {
-            await authServer.InviteUserAsync(User.TenantId(), Email, Roles.User);
+            await authServer.InviteUserAsync(User.OrganizationId(), Email, Roles.User);
             InvitedEmail = Email;
             Email = "";
         }

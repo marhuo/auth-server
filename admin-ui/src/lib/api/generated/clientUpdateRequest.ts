@@ -7,6 +7,6 @@ export interface ClientUpdateRequest {
     id: string;
     clientId: string;
     displayName: string;
-    tenantId: string | null;
+    organizationId: string | null;
     initiateLoginUri: string | null;
 }

@@ -5,7 +5,7 @@ using AuthServer.Domain.Common;
 using AuthServer.Domain.OAuth;
 using AuthServer.Domain.ResourceServers;
 using AuthServer.Domain.Roles;
-using AuthServer.Domain.Tenants;
+using AuthServer.Domain.Organizations;
 using AuthServer.Domain.Users;
 
 namespace AuthServer.Application.Users.Services;
@@ -15,7 +15,7 @@ public class UserService(
     IRoleRepository roles,
     IResourceServerRepository resourceServers,
     IClientRepository clients,
-    ITenantRepository tenants,
+    IOrganizationRepository organizations,
     IRefreshTokenRepository refreshTokens,
     UserValidator validator,
     IUserEmailSender emailSender,
@@ -40,7 +40,7 @@ public class UserService(
             After = request.After,
             PageSize = request.PageSize,
             SearchTerm = request.SearchTerm,
-            TenantId = request.TenantId
+            OrganizationId = request.OrganizationId
         });
 
         return pagedList.ToDto(UserDto.ToDto);
@@ -65,7 +65,7 @@ public class UserService(
         }
 
         foreach (var role in request.UserRoles)
-            user.AddRole(role.RoleId, role.TenantId, now);
+            user.AddRole(role.RoleId, role.OrganizationId, now);
 
         if (isNew)
             await users.CreateAsync(user);
@@ -74,9 +74,9 @@ public class UserService(
 
         if (user.Status == UserStatuses.Invited)
         {
-            var tenantId = request.UserRoles.Select(r => r.TenantId).FirstOrDefault(id => id is not null);
+            var organizationId = request.UserRoles.Select(r => r.OrganizationId).FirstOrDefault(id => id is not null);
             await SendInvitationAsync(
-                user, tenantId, request.ClientId, EmailLanguages.FromCode(request.Language));
+                user, organizationId, request.ClientId, EmailLanguages.FromCode(request.Language));
         }
 
         return user.Id;
@@ -90,22 +90,22 @@ public class UserService(
 
         validator.ValidateResendInvite(user);
 
-        var tenantId = user.Roles.Select(r => r.TenantId).FirstOrDefault(id => id is not null);
-        await SendInvitationAsync(user, tenantId, clientId: null, EmailLanguage.Fi);
+        var organizationId = user.Roles.Select(r => r.OrganizationId).FirstOrDefault(id => id is not null);
+        await SendInvitationAsync(user, organizationId, clientId: null, EmailLanguage.Fi);
     }
 
-    // The email names the tenant the user joins, if any. It links to the app's sign-in
+    // The email names the organization the user joins, if any. It links to the app's sign-in
     // page (InitiateLoginUri) when the client is known, otherwise to the auth server's sign-in page.
     private async Task SendInvitationAsync(
-        User user, Guid? tenantId, string? clientId, EmailLanguage language)
+        User user, Guid? organizationId, string? clientId, EmailLanguage language)
     {
         var client = string.IsNullOrWhiteSpace(clientId) ? null : await clients.FindActiveByClientIdAsync(clientId);
-        var tenant = tenantId is null ? null : await tenants.GetByIdAsync(tenantId.Value);
+        var organization = organizationId is null ? null : await organizations.GetByIdAsync(organizationId.Value);
 
         await emailSender.SendInviteAsync(
             user.Email,
             appName: client?.DisplayName,
-            tenantName: tenant?.Name,
+            organizationName: organization?.Name,
             appLoginUri: client?.InitiateLoginUri,
             language);
     }
@@ -128,7 +128,7 @@ public class UserService(
 
         await validator.ValidateAddRoleAsync(user, request);
 
-        user.AddRole(request.RoleId, request.TenantId, timeProvider.GetUtcNow());
+        user.AddRole(request.RoleId, request.OrganizationId, timeProvider.GetUtcNow());
 
         await users.UpdateAsync(user);
     }
@@ -139,32 +139,32 @@ public class UserService(
     {
         var user = await users.GetByIdAsync(request.UserId);
 
-        if (user is null || !user.HasRole(request.RoleId, request.TenantId))
+        if (user is null || !user.HasRole(request.RoleId, request.OrganizationId))
             return;
 
         await validator.ValidateRemoveRoleAsync(user, request);
 
-        user.RemoveRole(request.RoleId, request.TenantId);
+        user.RemoveRole(request.RoleId, request.OrganizationId);
 
         await users.UpdateAsync(user);
         await refreshTokens.RevokeRefreshTokensAsync(user.Id, timeProvider.GetUtcNow());
     }
 
-    // Removes the user's roles of one product in one tenant, e.g. when the user is removed from a
+    // Removes the user's roles of one product in one organization, e.g. when the user is removed from a
     // workspace. Other products' roles stay. Also revokes the user's refresh tokens.
-    public async Task RemoveFromTenantAsync(UserRemoveFromTenantRequest request)
+    public async Task RemoveFromOrganizationAsync(UserRemoveFromOrganizationRequest request)
     {
         var user = await LoadAsync(request.UserId, nameof(request.UserId));
         var resourceServer = await resourceServers.GetByAudienceAsync(request.ResourceServerAudience)
             ?? throw new ValidationException(Errors.NotFound(
                 nameof(request.ResourceServerAudience), "Resource server", "Resurssipalvelinta"));
 
-        validator.ValidateRemoveFromTenant(resourceServer);
+        validator.ValidateRemoveFromOrganization(resourceServer);
 
-        var tenantRoleIds = user.Roles.Where(r => r.TenantId == request.TenantId).Select(r => r.RoleId).ToList();
-        var tenantRoles = await roles.GetByIdsAsync(tenantRoleIds);
-        var roleIds = tenantRoles.Where(r => r.ResourceServerId == resourceServer.Id).Select(r => r.Id).ToList();
-        if (!user.RemoveRolesInTenant(roleIds, request.TenantId))
+        var organizationRoleIds = user.Roles.Where(r => r.OrganizationId == request.OrganizationId).Select(r => r.RoleId).ToList();
+        var organizationRoles = await roles.GetByIdsAsync(organizationRoleIds);
+        var roleIds = organizationRoles.Where(r => r.ResourceServerId == resourceServer.Id).Select(r => r.Id).ToList();
+        if (!user.RemoveRolesInOrganization(roleIds, request.OrganizationId))
             return;
 
         await users.UpdateAsync(user);

@@ -1,5 +1,5 @@
 ﻿using AuthServer.Domain.Clients;
-using AuthServer.Domain.Tenants;
+using AuthServer.Domain.Organizations;
 using AuthServer.Domain.Users;
 using AuthServer.Infrastructure.Persistence.Ef;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +8,7 @@ namespace AuthServer.Infrastructure.Persistence.Seed;
 
 public static class Extensions
 {
-    public static async Task<Guid> CreatePublicApplicationClientIfNotExistsAsync(this AuthDbContext db, string clientId, string displayName, Guid? tenantId, Guid targetResourceServerId, IEnumerable<string> redirectUris, IEnumerable<string> postLogoutRedirectUris, IEnumerable<Guid> allowedScopeIds, string? initiateLoginUri = null)
+    public static async Task<Guid> CreatePublicApplicationClientIfNotExistsAsync(this AuthDbContext db, string clientId, string displayName, Guid? organizationId, Guid targetResourceServerId, IEnumerable<string> redirectUris, IEnumerable<string> postLogoutRedirectUris, IEnumerable<Guid> allowedScopeIds, string? initiateLoginUri = null)
     {
         var existingClientId = await db.Clients
             .Where(i => i.ClientId == clientId)
@@ -30,7 +30,7 @@ public static class Extensions
             Type = ClientTypes.PublicApplication,
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow,
-            TenantId = tenantId,
+            OrganizationId = organizationId,
             RedirectUris = redirectUris.ToList(),
             PostLogoutRedirectUris = postLogoutRedirectUris.ToList(),
             InitiateLoginUri = initiateLoginUri,
@@ -66,7 +66,7 @@ public static class Extensions
             displayName: displayName,
             secret: secret,
             targetResourceServerId: targetResourceServerId,
-            tenantId: null,
+            organizationId: null,
             redirectUris: redirectUris,
             postLogoutRedirectUris: postLogoutRedirectUris,
             scopeIds: allowedScopeIds,
@@ -86,32 +86,32 @@ public static class Extensions
         return client.Id;
     }
 
-    public static async Task<Guid> CreateTenantIfNotExistsAsync(this AuthDbContext db, string name, string slug)
+    public static async Task<Guid> CreateOrganizationIfNotExistsAsync(this AuthDbContext db, string name, string slug)
     {
-        var existingId = await db.Tenants.Where(t => t.Name == name).Select(t => (Guid?)t.Id).SingleOrDefaultAsync();
+        var existingId = await db.Organizations.Where(t => t.Name == name).Select(t => (Guid?)t.Id).SingleOrDefaultAsync();
         if (existingId is not null)
         {
             return existingId.Value;
         }
 
         var id = Guid.CreateVersion7();
-        db.Tenants.Add(new TenantEntity
+        db.Organizations.Add(new OrganizationEntity
         {
             Id = id,
             Name = name,
             Slug = slug,
             CreatedAt = DateTimeOffset.UtcNow,
-            NormalizedName = Tenant.NormalizeName(name)
+            NormalizedName = Organization.NormalizeName(name)
         });
 
         await db.SaveChangesAsync();
         return id;
     }
 
-    public static async Task<Guid?> GetTenantIdByNameAsync(this AuthDbContext db, string name)
+    public static async Task<Guid?> GetOrganizationIdByNameAsync(this AuthDbContext db, string name)
     {
-        var normalizedName = Tenant.NormalizeName(name);
-        return await db.Tenants.Where(t => t.NormalizedName == normalizedName).Select(t => (Guid?)t.Id).SingleOrDefaultAsync();
+        var normalizedName = Organization.NormalizeName(name);
+        return await db.Organizations.Where(t => t.NormalizedName == normalizedName).Select(t => (Guid?)t.Id).SingleOrDefaultAsync();
     }
 
     public static async Task<Guid> CreateResourceServerIfNotExistsAsync(this AuthDbContext db, string audience, string displayName, bool isAuthServer = false)
@@ -214,9 +214,9 @@ public static class Extensions
         return userId;
     }
 
-    public static async Task CreateUserRoleIfNotExistAsync(this AuthDbContext db, Guid userId, Guid roleId, Guid? tenantId)
+    public static async Task CreateUserRoleIfNotExistAsync(this AuthDbContext db, Guid userId, Guid roleId, Guid? organizationId)
     {
-        if (await db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == roleId && ur.TenantId == tenantId))
+        if (await db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == roleId && ur.OrganizationId == organizationId))
             return;
 
         var id = Guid.CreateVersion7();
@@ -225,7 +225,7 @@ public static class Extensions
             Id = id,
             UserId = userId,
             RoleId = roleId,
-            TenantId = tenantId,
+            OrganizationId = organizationId,
             CreatedAt = DateTimeOffset.UtcNow
         });
     }

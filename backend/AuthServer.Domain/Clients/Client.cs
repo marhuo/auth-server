@@ -37,7 +37,7 @@ public sealed partial class Client : AggregateRoot
         string? secretHash,
         bool isActive,
         Guid targetResourceServerId,
-        Guid? tenantId,
+        Guid? organizationId,
         IReadOnlyList<string> redirectUris,
         IReadOnlyList<string> postLogoutRedirectUris,
         string? initiateLoginUri,
@@ -57,7 +57,7 @@ public sealed partial class Client : AggregateRoot
         SecretHash = secretHash;
         IsActive = isActive;
         TargetResourceServerId = targetResourceServerId;
-        TenantId = tenantId;
+        OrganizationId = organizationId;
         _redirectUris = [.. redirectUris];
         _postLogoutRedirectUris = [.. postLogoutRedirectUris];
         InitiateLoginUri = initiateLoginUri;
@@ -79,8 +79,8 @@ public sealed partial class Client : AggregateRoot
     // this resource server's scopes (plus global scopes), so its access tokens have one audience.
     public Guid TargetResourceServerId { get; private set; }
 
-    // Set when the client belongs to a specific tenant. Required for machine clients.
-    public Guid? TenantId { get; private set; }
+    // Set when the client belongs to a specific organization. Required for machine clients.
+    public Guid? OrganizationId { get; private set; }
 
     public IReadOnlyList<string> RedirectUris => _redirectUris;
     public IReadOnlyList<string> PostLogoutRedirectUris => _postLogoutRedirectUris;
@@ -114,7 +114,7 @@ public sealed partial class Client : AggregateRoot
         string displayName,
         string? secret,
         Guid targetResourceServerId,
-        Guid? tenantId,
+        Guid? organizationId,
         IEnumerable<string>? redirectUris,
         IEnumerable<string>? postLogoutRedirectUris,
         IEnumerable<Guid>? scopeIds,
@@ -142,7 +142,7 @@ public sealed partial class Client : AggregateRoot
             secretHash: secret is null ? null : HashSecret(secret),
             isActive: true,
             targetResourceServerId: targetResourceServerId,
-            tenantId: tenantId,
+            organizationId: organizationId,
             redirectUris: redirects,
             postLogoutRedirectUris: postLogouts,
             initiateLoginUri: null,
@@ -175,14 +175,14 @@ public sealed partial class Client : AggregateRoot
         DisplayName = displayName;
     }
 
-    public void SetTenantId(Guid? tenantId)
+    public void SetOrganizationId(Guid? organizationId)
     {
 
         var errors = new ErrorCollector();
-        ValidateTenantId(errors, tenantId);
+        ValidateOrganizationId(errors, organizationId);
         errors.ThrowIfAny();
 
-        TenantId = tenantId;
+        OrganizationId = organizationId;
     }
 
     // A blank value clears the address.
@@ -393,11 +393,11 @@ public sealed partial class Client : AggregateRoot
                 $"Näyttönimen on oltava 1–{MaxDisplayNameLength} merkkiä pitkä.");
     }
 
-    public void ValidateTenantId(ErrorCollector errors, Guid? tenantId)
+    public void ValidateOrganizationId(ErrorCollector errors, Guid? organizationId)
     {
-        if (Type == ClientTypes.ConfidentialMachine && tenantId is null)
-            errors.Add(nameof(TenantId), ErrorCode.Required,
-                "A machine client must belong to a tenant.",
+        if (Type == ClientTypes.ConfidentialMachine && organizationId is null)
+            errors.Add(nameof(OrganizationId), ErrorCode.Required,
+                "A machine client must belong to an organization.",
                 "Konetunnuksen on kuuluttava asiakkaalle.");
     }
 

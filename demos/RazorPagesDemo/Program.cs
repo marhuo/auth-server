@@ -11,9 +11,9 @@ var authServer = builder.Configuration.GetSection("AuthServer");
 var razorPages = builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/App");
-    options.Conventions.AuthorizePage("/App/Users", Roles.TenantAdminPolicy);
-    options.Conventions.AuthorizePage("/App/Domains", Roles.TenantAdminPolicy);
-    options.Conventions.AuthorizePage("/CreateTenant");
+    options.Conventions.AuthorizePage("/App/Users", Roles.OrganizationAdminPolicy);
+    options.Conventions.AuthorizePage("/App/Domains", Roles.OrganizationAdminPolicy);
+    options.Conventions.AuthorizePage("/CreateOrganization");
 });
 
 // Development: a changed .cshtml file shows on page refresh, without a restart.
@@ -55,19 +55,19 @@ builder.Services.AddAuthentication(options =>
         options.Scope.Add("openid");
         options.Scope.Add("profile");
         options.Scope.Add("email");
-        options.Scope.Add("offline_access"); // A refresh token, used for the tenant switch (AccountController).
+        options.Scope.Add("offline_access"); // A refresh token, used for the organization switch (AccountController).
         options.SaveTokens = true; // Keeps the tokens in the sign-in cookie.
         options.MapInboundClaims = false;
-        options.GetClaimsFromUserInfoEndpoint = true; // The user's tenants come from connect/userinfo.
-        options.ClaimActions.MapJsonKey("tenants", "tenants"); // One claim per tenant: {"id":...,"name":...}
+        options.GetClaimsFromUserInfoEndpoint = true; // The user's organizations come from connect/userinfo.
+        options.ClaimActions.MapJsonKey("organizations", "organizations"); // One claim per organization: {"id":...,"name":...}
         options.TokenValidationParameters.NameClaimType = "email";
         options.TokenValidationParameters.RoleClaimType = "role";
 
-        // Sends the chosen tenant (sign-in again, AccountController) and the invited email to the auth server.
+        // Sends the chosen organization (sign-in again, AccountController) and the invited email to the auth server.
         options.Events.OnRedirectToIdentityProvider = context =>
         {
-            if (context.Properties.Items.TryGetValue(AccountController.TenantParameter, out var tenantId))
-                context.ProtocolMessage.SetParameter(AccountController.TenantParameter, tenantId);
+            if (context.Properties.Items.TryGetValue(AccountController.OrganizationParameter, out var organizationId))
+                context.ProtocolMessage.SetParameter(AccountController.OrganizationParameter, organizationId);
             if (context.Properties.Items.TryGetValue(AccountController.LoginHintParameter, out var loginHint))
                 context.ProtocolMessage.LoginHint = loginHint;
             return Task.CompletedTask;
@@ -90,12 +90,12 @@ builder.Services.AddAuthentication(options =>
     });
 
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(Roles.TenantAdminPolicy, policy => policy.RequireRole(Roles.TenantAdmin));
+    .AddPolicy(Roles.OrganizationAdminPolicy, policy => policy.RequireRole(Roles.OrganizationAdmin));
 
 builder.Services.AddHttpClient<AuthServerApi>(client =>
     client.BaseAddress = new Uri(authServer["Authority"]!));
 
-builder.Services.AddSingleton(new TenantStore(Path.Combine(builder.Environment.ContentRootPath, "data", "tenants.json")));
+builder.Services.AddSingleton(new OrganizationStore(Path.Combine(builder.Environment.ContentRootPath, "data", "organizations.json")));
 
 var app = builder.Build();
 
@@ -104,14 +104,14 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 
-// A user without a tenant is sent to create one.
+// A user without an organization is sent to create one.
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/App")
         && context.User.Identity?.IsAuthenticated == true
-        && context.User.FindTenantId() is null)
+        && context.User.FindOrganizationId() is null)
     {
-        context.Response.Redirect("/CreateTenant");
+        context.Response.Redirect("/CreateOrganization");
         return;
     }
 

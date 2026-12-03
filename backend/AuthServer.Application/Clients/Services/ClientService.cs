@@ -50,7 +50,7 @@ public class ClientService(IClientRepository clients, ClientValidator validator,
             displayName: request.DisplayName,
             secret: request.Secret,
             targetResourceServerId: request.TargetResourceServerId,
-            tenantId: request.TenantId,
+            organizationId: request.OrganizationId,
             redirectUris: request.RedirectUris,
             postLogoutRedirectUris: request.PostLogoutRedirectUris,
             scopeIds: request.ScopeIds,
@@ -71,7 +71,7 @@ public class ClientService(IClientRepository clients, ClientValidator validator,
 
         client.SetClientId(request.ClientId);
         client.SetDisplayName(request.DisplayName);
-        client.SetTenantId(request.TenantId);
+        client.SetOrganizationId(request.OrganizationId);
         client.SetInitiateLoginUri(request.InitiateLoginUri);
 
         await clients.UpdateAsync(client);

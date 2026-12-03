@@ -20,7 +20,7 @@ public interface IClientRepository
 
     Task<bool> AnyForTargetResourceServerAsync(Guid resourceServerId);
 
-    Task<bool> AnyForTenantAsync(Guid tenantId);
+    Task<bool> AnyForOrganizationAsync(Guid organizationId);
 
     Task CreateAsync(Client client);
 

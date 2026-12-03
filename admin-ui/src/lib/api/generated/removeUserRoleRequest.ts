@@ -6,5 +6,5 @@
 export interface RemoveUserRoleRequest {
     userId: string;
     roleId: string;
-    tenantId: string | null;
+    organizationId: string | null;
 }

@@ -4,5 +4,5 @@ namespace AuthServer.Application.Users.Messages;
 
 public class UserPagedListRequest : KeysetPagedListRequest
 {
-    public required Guid? TenantId { get; init; }
+    public required Guid? OrganizationId { get; init; }
 }

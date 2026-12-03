@@ -6,5 +6,5 @@ public class AddUserRoleRequest
     public required Guid RoleId { get; init; }
 
     // Null for auth server roles.
-    public Guid? TenantId { get; init; }
+    public Guid? OrganizationId { get; init; }
 }

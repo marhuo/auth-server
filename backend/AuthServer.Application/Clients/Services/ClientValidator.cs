@@ -3,14 +3,14 @@ using AuthServer.Domain.Clients;
 using AuthServer.Domain.Common;
 using AuthServer.Domain.ResourceServers;
 using AuthServer.Domain.Scopes;
-using AuthServer.Domain.Tenants;
+using AuthServer.Domain.Organizations;
 
 namespace AuthServer.Application.Clients.Services;
 
 public class ClientValidator(
     IClientRepository clients,
     IResourceServerRepository resourceServers,
-    ITenantRepository tenants,
+    IOrganizationRepository organizations,
     IScopeRepository scopes)
 {
     public async Task ValidateCreateAsync(ClientCreateRequest request)
@@ -31,7 +31,7 @@ public class ClientValidator(
             throw new ValidationException(
                 Errors.NotFound(nameof(request.TargetResourceServerId), "Resource server", "Resurssipalvelinta"));
 
-        await ValidateTenantAsync(request.TenantId);
+        await ValidateOrganizationAsync(request.OrganizationId);
         await ValidateScopesAsync(type, request.TargetResourceServerId, scopeIds, nameof(request.ScopeIds));
 
         if (await clients.ClientIdExistsAsync(clientId))
@@ -45,12 +45,12 @@ public class ClientValidator(
         var errors = new ErrorCollector();
         Client.ValidateClientId(errors, clientId);
         Client.ValidateDisplayName(errors, request.DisplayName.Trim());
-        client.ValidateTenantId(errors, request.TenantId);
+        client.ValidateOrganizationId(errors, request.OrganizationId);
         Client.ValidateInitiateLoginUri(errors, client.Type,
             string.IsNullOrWhiteSpace(request.InitiateLoginUri) ? null : request.InitiateLoginUri.Trim());
         errors.ThrowIfAny();
 
-        await ValidateTenantAsync(request.TenantId);
+        await ValidateOrganizationAsync(request.OrganizationId);
 
         if (clientId != client.ClientId
             && await clients.ClientIdExistsAsync(clientId, excludeId: client.Id))
@@ -82,10 +82,10 @@ public class ClientValidator(
         errors.ThrowIfAny();
     }
 
-    private async Task ValidateTenantAsync(Guid? tenantId)
+    private async Task ValidateOrganizationAsync(Guid? organizationId)
     {
-        if (tenantId is { } id && await tenants.GetByIdAsync(id) is null)
-            throw new ValidationException(Errors.NotFound("tenantId", "Tenant", "Asiakasta"));
+        if (organizationId is { } id && await organizations.GetByIdAsync(id) is null)
+            throw new ValidationException(Errors.NotFound("organizationId", "Organization", "Asiakasta"));
     }
 
     // Every scope must exist and belong to the client's resource server, or be global (no resource server).

@@ -7,7 +7,7 @@
 Käyttäjäkutsun testaus vie noin 10 minuuttia, kun nämä kolme asiaa ovat valmiina:
 
 1. **Sovellus on käynnissä.** Käynnistä `AuthServer.Web` Visual Studiossa (F5) tai komennolla `dotnet run`. Sen osoite on `http://localhost:5028`.
-2. **Tenantti on olemassa.** Kirjaudu osoitteessa `http://localhost:5028/Login` (tunnus `admin`, salasana `admin12345`), avaa **Tenantit** ja luo tenantti, jos sellaista ei ole. Kopioi tenantin id selaimen osoiteriviltä (osoitteen viimeinen osa, esimerkiksi `01a1cc29-cd8a-7bf7-9e1f-8f01e5e4703e`).
+2. **Organisaatio on olemassa.** Kirjaudu osoitteessa `http://localhost:5028/Login` (tunnus `admin`, salasana `admin12345`), avaa **Organisaatiot** ja luo organisaatio, jos sellaista ei ole. Kopioi organisaation id selaimen osoiteriviltä (osoitteen viimeinen osa, esimerkiksi `01a1cc29-cd8a-7bf7-9e1f-8f01e5e4703e`).
 3. **Komentokehote on auki.** Paina Windows-näppäintä, kirjoita `cmd` ja paina Enter. Kirjoita jokainen komento **yhdelle riville**.
 
 ## Vaihe 1: hae token
@@ -27,10 +27,10 @@ Token on voimassa 60 minuuttia. Jos kutsu myöhemmin vastaa `401`, hae uusi toke
 Kirjoita seuraava komento yhdelle riville. Korvaa kaksi isolla kirjoitettua kohtaa omilla arvoillasi:
 
 - `TOKEN` = vaiheessa 1 kopioitu token
-- `TENANT_ID` = tenantin id, jonka kopioit osoiteriviltä
+- `ORGANIZATION_ID` = organisaation id, jonka kopioit osoiteriviltä
 
 ```
-curl.exe -i -X POST http://localhost:5028/api/user/invite -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d "{\"email\":\"testi@example.com\",\"tenantId\":\"TENANT_ID\",\"roleNames\":[]}"
+curl.exe -i -X POST http://localhost:5028/api/user/invite -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d "{\"email\":\"testi@example.com\",\"organizationId\":\"ORGANIZATION_ID\",\"roleNames\":[]}"
 ```
 
 Onnistunut kutsu näyttää tältä:
@@ -79,7 +79,7 @@ Sama linkki toimii vain kerran. Jos avaat sen uudelleen, sivu sanoo **Linkki on 
 | Näet | Syy | Korjaus |
 | --- | --- | --- |
 | `HTTP/1.1 401 Unauthorized` ja `invalid_token` | Token on vanhentunut tai väärin kopioitu, tai komennossa on yhä sana `TOKEN` | Hae uusi token (vaihe 1) ja liitä se kokonaisena kohtaan `Bearer ` |
-| `tenantId` ... `InvalidFormat` | Komennossa on yhä sana `TENANT_ID` tai id on kopioitu väärin | Liitä tenantin oikea id (muotoa `01a1cc29-cd8a-...`) |
+| `organizationId` ... `InvalidFormat` | Komennossa on yhä sana `ORGANIZATION_ID` tai id on kopioitu väärin | Liitä organisaation oikea id (muotoa `01a1cc29-cd8a-...`) |
 | `curl: (3) URL rejected` | Komento on jaettu usealle riville | Kirjoita komento yhdelle riville komentokehotteeseen (cmd) |
 | `ERR_CONNECTION_REFUSED` tai `Failed to connect` | Sovellus ei ole käynnissä | Käynnistä `AuthServer.Web` (F5) ja yritä uudelleen |
 | `unauthorized_client` tokenia haettaessa | Clientillä ei ole lupaa tähän toimintoon tai se ei ole luottamuksellinen client | Tarkista admin-UI:n Clientit-sivulta, että `auth_server_api_client` on `ConfidentialMachine` ja sillä on scope `auth_server:api` |

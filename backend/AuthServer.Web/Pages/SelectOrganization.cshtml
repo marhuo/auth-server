@@ -1,0 +1,10 @@
+﻿@page
+@model AuthServer.Web.Pages.SelectOrganizationModel
+<h1 class="card-title justify-center text-2xl">@Localizer["Valitse organisaatio"]</h1>
+<form method="post" class="flex flex-col gap-2">
+    <input asp-for="ReturnUrl" type="hidden" />
+    @foreach (var organization in Model.Organizations)
+    {
+        <button class="btn btn-primary" type="submit" name="organizationId" value="@organization.Id">@organization.Name</button>
+    }
+</form>

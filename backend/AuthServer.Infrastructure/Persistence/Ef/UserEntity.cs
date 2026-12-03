@@ -38,7 +38,7 @@ public class UserEntity
         locked: Locked,
         status: Status,
         roles: UserRoles
-            .Select(ur => new UserRole(RoleId: ur.RoleId, TenantId: ur.TenantId, CreatedAt: ur.CreatedAt))
+            .Select(ur => new UserRole(RoleId: ur.RoleId, OrganizationId: ur.OrganizationId, CreatedAt: ur.CreatedAt))
             .ToList(),
         externalIds: ExternalIds
             .Select(x => new UserExternalId(Provider: x.Provider, ProviderUserId: x.ProviderUserId, CreatedAt: x.CreatedAt))

@@ -1,6 +1,6 @@
 # CLAUDE.md — Admin UI
 
-Admin UI for AuthServer: manages tenants, clients, resource servers, users, scopes and roles.
+Admin UI for AuthServer: manages organizations, clients, resource servers, users, scopes and roles.
 
 ## Overview
 
@@ -47,7 +47,7 @@ src/
 
 ### Pages and routes
 
-- **All pages live in `lib/pages/<aggregates>/`**, one folder per backend aggregate. The folder name is always plural and kebab-case: `users`, `clients`, `resource-servers`. Current folders: `tenants`, `clients`, `resource-servers`, `users`, `scopes`, `roles`.
+- **All pages live in `lib/pages/<aggregates>/`**, one folder per backend aggregate. The folder name is always plural and kebab-case: `users`, `clients`, `resource-servers`. Current folders: `organizations`, `clients`, `resource-servers`, `users`, `scopes`, `roles`.
 - **Page naming:** `<Aggregate>ListPage.svelte`, `<Aggregate>CreatePage.svelte` and `<Aggregate>DetailsPage.svelte`, each with its view model next to it (`<Aggregate>CreateModel.svelte.ts`, `<Aggregate>DetailsModel.svelte.ts`, and `<Aggregate>ListModel.svelte.ts` when the list needs one).
 - **`routes/` follows SvelteKit conventions and contains no page logic or markup.** Its folder names match the `lib/pages` folders, and each `+page.svelte` only imports and renders the matching page:
 
@@ -98,12 +98,12 @@ Page state and logic live in classes in `.svelte.ts` files next to the page; the
 ### Components and UI patterns
 
 - **Where components go:**
-  - `lib/components/` holds general-purpose components that pages of any aggregate can use: inputs, dialogs, pagination and comboboxes such as `TenantCombobox`.
+  - `lib/components/` holds general-purpose components that pages of any aggregate can use: inputs, dialogs, pagination and comboboxes such as `OrganizationCombobox`.
   - `lib/pages/<aggregates>/components/` holds components meant only for that aggregate's pages, e.g. `pages/clients/components/AddUriDialog.svelte`. Pages of other aggregates must not import them.
   - Put a new component in the aggregate's `components/` folder by default. Move it to `lib/components/` only when another aggregate needs it, and make it general at the same time (no assumptions about the original aggregate in props or texts).
 - Props via `interface Props` + `let {...}: Props = $props()`; two-way props use `$bindable()`. Use snippets / `{@render}`, not slots. Use `$derived` / `$derived.by` for computed values.
 - Forms: `<FormField>` + `<FormLabel>` + an input component (`TextInput`, `PasswordInput`, `TextAreaInput`, `RadioGroup`, comboboxes…). `FormField` provides the input id via context. Inputs accept `errors`, `hint`, `required`.
-- Details pages: daisyUI `card` sections with `list` rows. Editable fields use `Details*` components (`DetailsTextInput`, `DetailsTenantCombobox`, …), which open an edit dialog and call an `onSave` that returns a promise; they show `ValidationError`s inside the dialog.
+- Details pages: daisyUI `card` sections with `list` rows. Editable fields use `Details*` components (`DetailsTextInput`, `DetailsOrganizationCombobox`, …), which open an edit dialog and call an `onSave` that returns a promise; they show `ValidationError`s inside the dialog.
 - Dialogs: wrap content in `<Dialog open={true}>` and mount the dialog conditionally (`{#if xxxDialogOpen}`), so its state resets each time. Deletion uses `DeleteDialog` / `DeleteIconButton`.
 - Destructive or extra actions on a details page go in `ActionsMenu`.
 

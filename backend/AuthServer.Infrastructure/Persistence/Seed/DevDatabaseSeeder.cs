@@ -16,7 +16,7 @@ public static class DevDatabaseSeeder
 
 
 
-        await db.CreateTenantsAsync([
+        await db.CreateOrganizationsAsync([
             "Acme Corporation", "Globex", "Initech", "Umbrella Group", "Stark Industries",
             "Wayne Enterprises", "Hooli", "Pied Piper", "Vandelay Industries", "Soylent Corp",
             "Cyberdyne Systems", "Tyrell Corporation", "Wonka Industries", "Oscorp", "Massive Dynamic",
@@ -28,11 +28,11 @@ public static class DevDatabaseSeeder
     }
 
     // demos/RazorPagesDemo: a product that is sold online (docs/saas-myynti-ja-rekisteroityminen.md).
-    // No users or tenants: the demo creates them through the external API.
+    // No users or organizations: the demo creates them through the external API.
     private static async Task CreateRazorPagesDemo(AuthDbContext db)
     {
         var resourceServerId = await db.CreateResourceServerIfNotExistsAsync("razor-pages-demo", "Razor Pages demo");
-        var tenantAdminRoleId = await db.CreateRoleIfNotExistsAsync(resourceServerId, "razor_pages_demo_tenant_admin", "Tenantin ylläpitäjä: saa ostaa ja kutsua käyttäjiä");
+        var organizationAdminRoleId = await db.CreateRoleIfNotExistsAsync(resourceServerId, "razor_pages_demo_organization_admin", "Organisaation ylläpitäjä: saa ostaa ja kutsua käyttäjiä");
         var userRoleId = await db.CreateRoleIfNotExistsAsync(resourceServerId, "razor_pages_demo_user", "Käyttäjä");
 
         // Signs in users.
@@ -48,7 +48,7 @@ public static class DevDatabaseSeeder
             initiateLoginUri: "https://localhost:5101/account/login");
 
         // The backend client that the app creates with every resource server (ResourceServerService.CreateAsync):
-        // The demo's server calls the external API with it (POST api/tenant, POST api/user/invite).
+        // The demo's server calls the external API with it (POST api/organization, POST api/user/invite).
         // Its target is the auth server.
         await db.CreateConfidentialClientIfNotExistsAsync(
             type: ClientTypes.ConfidentialMachine,
@@ -60,34 +60,34 @@ public static class DevDatabaseSeeder
             postLogoutRedirectUris: [],
             allowedScopeIds: await db.GetScopeIdsByNamesAsync([SystemScopes.AuthServerApi]));
 
-        var tenant1Id = await db.CreateTenantIfNotExistsAsync("razor-tenant-1", "razor-tenant-1");
-        var tenantAdmin1Id = await db.CreateUserIfNotExistsAsync("razor-tenant-1-admin@example.com");
-        await db.CreateUserRoleIfNotExistAsync(tenantAdmin1Id, tenantAdminRoleId, tenant1Id);
+        var organization1Id = await db.CreateOrganizationIfNotExistsAsync("razor-organization-1", "razor-organization-1");
+        var organizationAdmin1Id = await db.CreateUserIfNotExistsAsync("razor-organization-1-admin@example.com");
+        await db.CreateUserRoleIfNotExistAsync(organizationAdmin1Id, organizationAdminRoleId, organization1Id);
 
-        var tenant2Id = await db.CreateTenantIfNotExistsAsync("razor-tenant-2", "razor-tenant-2");
-        var tenantAdmin2Id = await db.CreateUserIfNotExistsAsync("razor-tenant-2-admin@example.com");
-        await db.CreateUserRoleIfNotExistAsync(tenantAdmin2Id, tenantAdminRoleId, tenant2Id);
+        var organization2Id = await db.CreateOrganizationIfNotExistsAsync("razor-organization-2", "razor-organization-2");
+        var organizationAdmin2Id = await db.CreateUserIfNotExistsAsync("razor-organization-2-admin@example.com");
+        await db.CreateUserRoleIfNotExistAsync(organizationAdmin2Id, organizationAdminRoleId, organization2Id);
 
-        // User 1 belongs to both tenants
-        var tenantUser1Id = await db.CreateUserIfNotExistsAsync("razor-user-1@example.com");
-        await db.CreateUserRoleIfNotExistAsync(tenantUser1Id, userRoleId, tenant1Id);
-        await db.CreateUserRoleIfNotExistAsync(tenantUser1Id, userRoleId, tenant2Id);
+        // User 1 belongs to both organizations
+        var organizationUser1Id = await db.CreateUserIfNotExistsAsync("razor-user-1@example.com");
+        await db.CreateUserRoleIfNotExistAsync(organizationUser1Id, userRoleId, organization1Id);
+        await db.CreateUserRoleIfNotExistAsync(organizationUser1Id, userRoleId, organization2Id);
 
-        //User 2 belongs only to tenant 1
-        var tenantUser2Id = await db.CreateUserIfNotExistsAsync("razor-user-2@example.com");
-        await db.CreateUserRoleIfNotExistAsync(tenantUser2Id, userRoleId, tenant1Id);
+        //User 2 belongs only to organization 1
+        var organizationUser2Id = await db.CreateUserIfNotExistsAsync("razor-user-2@example.com");
+        await db.CreateUserRoleIfNotExistAsync(organizationUser2Id, userRoleId, organization1Id);
     }
 
-    private static async Task<List<(Guid TenantId, string TenantName)>> CreateTenantsAsync(this AuthDbContext db, params string[] tenantNames)
+    private static async Task<List<(Guid OrganizationId, string OrganizationName)>> CreateOrganizationsAsync(this AuthDbContext db, params string[] organizationNames)
     {
-        var tenants = new List<(Guid TenantId, string TenantName)>();
+        var organizations = new List<(Guid OrganizationId, string OrganizationName)>();
 
-        foreach (var tenantName in tenantNames)
+        foreach (var organizationName in organizationNames)
         {
-            var tenantId = await db.CreateTenantIfNotExistsAsync(tenantName, ToSlug(tenantName));
+            var organizationId = await db.CreateOrganizationIfNotExistsAsync(organizationName, ToSlug(organizationName));
         }
 
-        return tenants;
+        return organizations;
     }
 
     private static string ToSlug(string value) =>
@@ -107,8 +107,8 @@ public static class DevDatabaseSeeder
 
         var userId = await db.CreateUserIfNotExistsAsync("matti@example.com");
 
-        var acmeId = await db.GetTenantIdByNameAsync("Acme Corporation") ?? throw new InvalidOperationException("Acme Corporation id not found");
-        var globexId = await db.GetTenantIdByNameAsync("Globex") ?? throw new InvalidOperationException("Gobex id not found");
+        var acmeId = await db.GetOrganizationIdByNameAsync("Acme Corporation") ?? throw new InvalidOperationException("Acme Corporation id not found");
+        var globexId = await db.GetOrganizationIdByNameAsync("Globex") ?? throw new InvalidOperationException("Gobex id not found");
 
         await db.CreateUserRoleIfNotExistAsync(userId, managerRoleId, acmeId);
         await db.CreateUserRoleIfNotExistAsync(userId, workerRoleId, globexId);
@@ -116,7 +116,7 @@ public static class DevDatabaseSeeder
         await db.CreatePublicApplicationClientIfNotExistsAsync(
            clientId: "react-demo-ui",
            displayName: "React demo ui",
-           tenantId: null,
+           organizationId: null,
            targetResourceServerId: resourceServerId,
            redirectUris: ["https://localhost:4010/callback"],
            postLogoutRedirectUris: ["https://localhost:4010/"],

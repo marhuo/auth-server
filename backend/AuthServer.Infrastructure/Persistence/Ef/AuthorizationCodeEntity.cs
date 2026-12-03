@@ -10,7 +10,7 @@ public class AuthorizationCodeEntity
     public virtual ClientEntity Client { get; set; } = null!;
     public Guid UserId { get; set; }
     public virtual UserEntity User { get; set; } = null!;
-    public Guid? TenantId { get; set; }
+    public Guid? OrganizationId { get; set; }
     public string RedirectUri { get; set; } = "";
     public List<string> Scopes { get; set; } = [];
     public string CodeChallenge { get; set; } = "";
@@ -25,7 +25,7 @@ public class AuthorizationCodeEntity
         CodeHash = code.CodeHash,
         ClientId = code.ClientId,
         UserId = code.UserId,
-        TenantId = code.TenantId,
+        OrganizationId = code.OrganizationId,
         RedirectUri = code.RedirectUri,
         Scopes = [.. code.Scopes],
         CodeChallenge = code.CodeChallenge,
@@ -40,7 +40,7 @@ public class AuthorizationCodeEntity
         codeHash: CodeHash,
         clientId: ClientId,
         userId: UserId,
-        tenantId: TenantId,
+        organizationId: OrganizationId,
         redirectUri: RedirectUri,
         scopes: Scopes,
         codeChallenge: CodeChallenge,

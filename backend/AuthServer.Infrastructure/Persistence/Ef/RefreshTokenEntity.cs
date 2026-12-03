@@ -12,7 +12,7 @@ public class RefreshTokenEntity
     public virtual ClientEntity Client { get; set; } = null!;
     public Guid UserId { get; set; }
     public virtual UserEntity User { get; set; } = null!;
-    public Guid? TenantId { get; set; }
+    public Guid? OrganizationId { get; set; }
     public List<string> Scopes { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
@@ -26,7 +26,7 @@ public class RefreshTokenEntity
         FamilyId = token.FamilyId,
         ClientId = token.ClientId,
         UserId = token.UserId,
-        TenantId = token.TenantId,
+        OrganizationId = token.OrganizationId,
         Scopes = [.. token.Scopes],
         CreatedAt = token.CreatedAt,
         ExpiresAt = token.ExpiresAt,
@@ -40,7 +40,7 @@ public class RefreshTokenEntity
         familyId: FamilyId,
         clientId: ClientId,
         userId: UserId,
-        tenantId: TenantId,
+        organizationId: OrganizationId,
         scopes: Scopes,
         createdAt: CreatedAt,
         expiresAt: ExpiresAt,

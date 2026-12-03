@@ -1,7 +1,7 @@
 import type { UserDtoStatuses } from '#lib/api/generated/index.ts';
 import { getResourceServersByIds } from '#lib/api/resourceServerApi.ts';
 import { getRolesByIds } from '#lib/api/roleApi.ts';
-import { getTenantsByIds } from '#lib/api/tenantApi.ts';
+import { getOrganizationsByIds } from '#lib/api/organizationApi.ts';
 import { getUserById, removeUserRole, resendUserInvite, updateUser } from '#lib/api/userApi.ts';
 import { distinct, toMap } from '#lib/utils/collectionUtils.ts';
 
@@ -11,8 +11,8 @@ export interface UserRoleDetails {
 	roleDescription: string;
 	resourceServerId: string;
 	resourceServerName: string;
-	tenantId: string | null;
-	tenantName: string | null;
+	organizationId: string | null;
+	organizationName: string | null;
 }
 
 export class UserDetailsModel {
@@ -71,8 +71,8 @@ export class UserDetailsModel {
 			const resourceServers = await getResourceServersByIds(
 				distinct(roles.map((r) => r.resourceServerId))
 			);
-			const tenants = await getTenantsByIds(
-				distinct(user.userRoles.filter((ur) => ur.tenantId).map((ur) => ur.tenantId!))
+			const organizations = await getOrganizationsByIds(
+				distinct(user.userRoles.filter((ur) => ur.organizationId).map((ur) => ur.organizationId!))
 			);
 
 			const roleMap = toMap(
@@ -85,8 +85,8 @@ export class UserDetailsModel {
 				(rs) => rs.id,
 				(rs) => rs
 			);
-			const tenantMap = toMap(
-				tenants,
+			const organizationMap = toMap(
+				organizations,
 				(t) => t.id,
 				(t) => t
 			);
@@ -98,15 +98,15 @@ export class UserDetailsModel {
 			this._userRoles = user.userRoles.map((ur) => {
 				const role = roleMap.get(ur.roleId);
 				const resourceServer = role ? resourceServerMap.get(role.resourceServerId) : undefined;
-				const tenant = ur.tenantId ? tenantMap.get(ur.tenantId) : undefined;
+				const organization = ur.organizationId ? organizationMap.get(ur.organizationId) : undefined;
 				return {
 					roleId: ur.roleId,
 					roleName: role?.name ?? ur.roleId,
 					roleDescription: role?.description ?? '',
 					resourceServerId: role?.resourceServerId ?? '',
 					resourceServerName: resourceServer?.displayName ?? '',
-					tenantId: ur.tenantId,
-					tenantName: tenant?.name ?? null
+					organizationId: ur.organizationId,
+					organizationName: organization?.name ?? null
 				};
 			});
 			this._notFound = false;
@@ -154,10 +154,10 @@ export class UserDetailsModel {
 		this._locked = locked;
 	};
 
-	removeRole = async (roleId: string, tenantId: string | null) => {
-		await removeUserRole({ userId: this.id, roleId, tenantId });
+	removeRole = async (roleId: string, organizationId: string | null) => {
+		await removeUserRole({ userId: this.id, roleId, organizationId });
 		this._userRoles = this._userRoles.filter(
-			(ur) => !(ur.roleId === roleId && ur.tenantId === tenantId)
+			(ur) => !(ur.roleId === roleId && ur.organizationId === organizationId)
 		);
 	};
 }

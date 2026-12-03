@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ErrorResponse } from "oidc-client-ts";
 import { auth } from "./auth";
-import TenantSelect from "./TenantSelect";
+import OrganizationSelect from "./OrganizationSelect";
 import SignOutButton from "./SignoutButton";
 import Roles from "./Roles";
 import ApiCalls from "./Apicalls";
@@ -54,7 +54,7 @@ export default function App() {
   }, []);
 
   if (state === "authenticated") return (<div style={{display: "flex", flexDirection: "column", gap: "16px"}}>
-        <TenantSelect />  
+        <OrganizationSelect />  
         <Roles />
         <ApiCalls />
         <SignOutButton />

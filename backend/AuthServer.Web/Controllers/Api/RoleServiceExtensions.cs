@@ -5,11 +5,11 @@ namespace AuthServer.Web.Controllers.Api;
 
 public static class RoleServiceExtensions
 {
-    // Tenant role names to ids; auth server roles are never found. Throws when a name is not found.
-    public static async Task<List<Guid>> GetRequiredTenantRoleIdsByRoleNamesAsync(
+    // Organization role names to ids; auth server roles are never found. Throws when a name is not found.
+    public static async Task<List<Guid>> GetRequiredOrganizationRoleIdsByRoleNamesAsync(
         this RoleService roleService, IReadOnlyCollection<string> names, string key)
     {
-        var idsByName = await roleService.GetTenantRoleIdsByRoleNamesAsync(names);
+        var idsByName = await roleService.GetOrganizationRoleIdsByRoleNamesAsync(names);
 
         var missing = idsByName.Where(p => p.Value is null).Select(p => p.Key).ToList();
         if (missing.Count > 0)

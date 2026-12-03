@@ -24,7 +24,7 @@ public class TokenService(
     private AuthTokenOptions Options => options.Value;
 
     // userId is null for client credentials (the client itself is the subject).
-    public async Task<string> CreateAccessTokenAsync(Client client, Guid? userId, Guid? tenantId, IReadOnlyCollection<string> scopeNames)
+    public async Task<string> CreateAccessTokenAsync(Client client, Guid? userId, Guid? organizationId, IReadOnlyCollection<string> scopeNames)
     {
         var scopeList = scopeNames.ToList();
         var audiences = await GetAudiencesAsync(scopeList);
@@ -42,16 +42,16 @@ public class TokenService(
             claims["aud"] = audiences.Count == 1 ? audiences[0] : audiences.ToArray();
         }
 
-        if (tenantId is { } tenant)
+        if (organizationId is { } organization)
         {
-            claims["tenant_id"] = tenant.ToString();
+            claims["org_id"] = organization.ToString();
 
             if (userId is { } id)
             {
                 var user = await users.GetByIdAsync(id)
                     ?? throw new InvalidOperationException($"User {id} was not found when creating an access token.");
 
-                var roles = await GetTenantRoleNamesAsync(user, tenant);
+                var roles = await GetOrganizationRoleNamesAsync(user, organization);
                 if (roles.Length > 0)
                 {
                     claims["role"] = roles;
@@ -65,9 +65,9 @@ public class TokenService(
             Options.Issuer, Audience: null, TokenType: "at+jwt", claims, now, now + client.AccessTokenLifetime));
     }
 
-    // A null tenantId (the user has no organization in the client's target yet) gives a token without
-    // tenant_id and roles.
-    public async Task<string> CreateIdTokenAsync(Client client, Guid userId, Guid? tenantId, IReadOnlyCollection<string> scopeNames, string? nonce)
+    // A null organizationId (the user has no organization in the client's target yet) gives a token without
+    // org_id and roles.
+    public async Task<string> CreateIdTokenAsync(Client client, Guid userId, Guid? organizationId, IReadOnlyCollection<string> scopeNames, string? nonce)
     {
         var lifetime = client.IdTokenLifetime
             ?? throw new InvalidOperationException($"Client {client.ClientId} does not get ID tokens.");
@@ -80,11 +80,11 @@ public class TokenService(
             ["sub"] = user.Id.ToString()
         };
 
-        if (tenantId is { } tenant)
+        if (organizationId is { } organization)
         {
-            claims["tenant_id"] = tenant.ToString();
+            claims["org_id"] = organization.ToString();
 
-            var roles = await GetTenantRoleNamesAsync(user, tenant);
+            var roles = await GetOrganizationRoleNamesAsync(user, organization);
             if (roles.Length > 0)
             {
                 claims["role"] = roles;
@@ -115,7 +115,7 @@ public class TokenService(
     }
 
     // A null familyId starts a new family (a new sign-in). Returns the raw token.
-    public async Task<string> CreateRefreshTokenAsync(Client client, Guid userId, Guid? tenantId, IEnumerable<string> scopeNames, Guid? familyId)
+    public async Task<string> CreateRefreshTokenAsync(Client client, Guid userId, Guid? organizationId, IEnumerable<string> scopeNames, Guid? familyId)
     {
         var lifetime = client.RefreshTokenLifetime
             ?? throw new InvalidOperationException($"Client {client.ClientId} does not get refresh tokens.");
@@ -123,7 +123,7 @@ public class TokenService(
         var (token, rawToken) = RefreshToken.Create(
             clientId: client.Id,
             userId: userId,
-            tenantId: tenantId,
+            organizationId: organizationId,
             scopes: scopeNames,
             familyId: familyId,
             lifetime: lifetime,
@@ -199,10 +199,10 @@ public class TokenService(
         return list.Select(rs => rs.Audience).ToList();
     }
 
-    // The names of the user's roles in the tenant (the role claim).
-    private async Task<string[]> GetTenantRoleNamesAsync(User user, Guid tenantId)
+    // The names of the user's roles in the organization (the role claim).
+    private async Task<string[]> GetOrganizationRoleNamesAsync(User user, Guid organizationId)
     {
-        var roleIds = user.Roles.Where(r => r.TenantId == tenantId).Select(r => r.RoleId).ToList();
+        var roleIds = user.Roles.Where(r => r.OrganizationId == organizationId).Select(r => r.RoleId).ToList();
         if (roleIds.Count == 0)
             return [];
 

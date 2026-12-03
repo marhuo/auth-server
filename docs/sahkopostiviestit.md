@@ -13,7 +13,7 @@ Jokainen viesti on oma HTML-tiedosto kansiossa `backend/AuthServer.Infrastructur
 
 Tiedostoa muokataan kuin tavallista HTML-sivua, ja sen voi avata selaimessa. Muutos tulee käyttöön, kun projekti käännetään: tiedostot pakataan sovellukseen ja luetaan ensimmäisellä käyttökerralla.
 
-- **Paikkamerkit:** `{{AppName}}`, `{{Code}}`, `{{Link}}`, `{{Minutes}}`, `{{TenantName}}`, `{{Email}}`. Ne on lueteltu jokaisen tiedoston alussa.
+- **Paikkamerkit:** `{{AppName}}`, `{{Code}}`, `{{Link}}`, `{{Minutes}}`, `{{OrganizationName}}`, `{{Email}}`. Ne on lueteltu jokaisen tiedoston alussa.
 - **Aihe:** `<title>`-elementin teksti.
 - **Ulkoasu:** sama kaikille sovelluksille. Ylhäällä sovelluksen nimi, nappi on musta kuten admin-UI:n primary-nappi.
 - **Sovelluksen nimi:** clientin `DisplayName`. Ilman clientia (kirjautuminen suoraan auth serveriin, kutsu admin-UI:sta) auth serverin oma nimi asetuksesta `Email:AppName`.
@@ -39,7 +39,7 @@ Viestejä ei vielä lähetetä oikeasti: otsikko ja HTML kirjoitetaan lokiin (`L
 
 Otsikko ja aihe "Yritys A kutsui sinut sovellukseen TuntiQ". Teksti kertoo, millä osoitteella kirjaudutaan ja ettei salasanaa tarvita (huijausviestit kysyvät salasanaa). Nappi "Avaa TuntiQ". Lopussa osoite, johon kutsu lähetettiin.
 
-- **Tenantti:** kutsun roolin tenantti. Tekstissä ei sanota "yritys", koska tenantti voi olla myös tiimi tai muu ryhmä. Admin-UI:n kutsussa ei ole tenanttia, joten sen tilalla on auth serverin nimi (`Email:AppName`).
+- **Organisaatio:** kutsun roolin organisaatio. Tekstissä ei sanota "yritys", koska organisaatio voi olla myös tiimi tai muu ryhmä. Admin-UI:n kutsussa ei ole organisaatiota, joten sen tilalla on auth serverin nimi (`Email:AppName`).
 - Kutsujaa ei näytetä: auth serverissä ei ole käyttäjien nimiä. Pohjissa ei ole ehtoja.
 
 ## 6. Avoimet kysymykset

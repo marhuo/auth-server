@@ -5,5 +5,5 @@
 
 export interface UserRoleDto {
     roleId: string;
-    tenantId: string | null;
+    organizationId: string | null;
 }
